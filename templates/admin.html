@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم الكاملة | Promise</title>
+    <style>
+        body { background: #0b141a; color: white; font-family: sans-serif; padding: 15px; margin: 0; box-sizing: border-box; }
+        .box { background: #1f2c33; padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #2a3942; }
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th, td { border: 1px solid #2a3942; padding: 12px 10px; text-align: center; font-size: 14px; }
+        th { background: #2a3942; }
+        .btn-ban { background: #ff4b4b; color: white; border: none; padding: 6px 10px; cursor: pointer; border-radius: 5px; font-weight: bold; margin: 2px; font-size: 12px;}
+        .btn-ip { background: #e67e22; color: white; border: none; padding: 6px 10px; cursor: pointer; border-radius: 5px; font-weight: bold; margin: 2px; font-size: 12px;}
+        .btn-unban { background: #00a884; color: white; border: none; padding: 8px 14px; cursor: pointer; border-radius: 5px; font-weight: bold;}
+        input { padding: 12px; border-radius: 6px; border: 1px solid #2a3942; background: #2a3942; color: white; margin-bottom: 10px; width: 100%; box-sizing: border-box;}
+        h1 { color: #00a884; font-size: 22px; text-align: center; }
+        h2 { color: #00a884; margin-top: 0; font-size: 17px; }
+        code { background: #111; padding: 4px 6px; border-radius: 4px; color: #ffbc00; font-size: 12px; }
+        .btn-watch { background: #e67e22; color: white; border: none; padding: 6px 10px; cursor: pointer; border-radius: 5px; font-weight: bold; margin: 2px; font-size: 12px;}
+        .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold; }
+        .badge.on { background:#0b3d2e; color:#2ee6a6; } .badge.off { background:#2a3942; color:#8696a0; }
+        .badge.male { background:#5b3a1e; color:#ffc58a; } .badge.female { background:#3a3a46; color:#fff; }
+        #mon-list { background:#0b141a; border:1px solid #2a3942; border-radius:8px; height:60vh; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; }
+        .mm { max-width:85%; padding:8px 12px; border-radius:12px; background:#202c33; align-self:flex-start; word-wrap:break-word; font-size:14px; line-height:1.5; }
+        .mm.sys { align-self:center; background:#111; color:#8696a0; font-size:12px; }
+        .mm .who { font-size:12px; font-weight:bold; color:#00a884; margin-bottom:3px; display:flex; gap:8px; justify-content:space-between; }
+        .mm .who span.t { color:#8696a0; font-weight:normal; font-size:11px; }
+        .mm img, .mm video { max-width:240px; border-radius:8px; display:block; margin-top:4px; }
+        .mm audio { max-width:240px; display:block; margin-top:4px; }
+        .mm .rp { background:rgba(255,255,255,.07); border-right:3px solid #00a884; padding:4px 8px; border-radius:4px; font-size:12px; margin-bottom:4px; color:#c9d1d5; }
+        .mm .rx { margin-top:4px; font-size:13px; }
+        .tick { font-size:12px; letter-spacing:-3px; margin-right:6px; color:#8696a0; } .tick.read { color:#4fc3f7; }
+        .live-dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ff4b4b; margin-left:6px; animation:bl 1.2s infinite; }
+        @keyframes bl { 50% { opacity:.25; } }
+    </style>
+</head>
+<body>
+    <h1>لوحة التحكم والسيطرة المزدوجة 🛡️</h1>
+
+    <div class="box" style="border-color: #00a884;">
+        <h2>إعدادات حماية الموقع العامة 🔒</h2>
+        <p style="margin: 0 0 10px 0; font-size: 14px; color: #8696a0;">كلمة سر دخول الموقع الحالية هي: <strong style="color: #00a884;">{{ global_pass }}</strong></p>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="new_global_pass_input" placeholder="اكتب كلمة سر الموقع الجديدة هنا..." style="margin: 0; flex: 1;">
+            <button class="btn-unban" onclick="updateGlobalPassword()">تعديل وحفظ 💾</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>حظر يدوي مباشر</h2>
+        <input type="text" id="manual_input" placeholder="أدخل كود الـ Device ID أو الـ IP هنا...">
+        <div style="display: flex; gap:10px;">
+            <button class="btn-ban" style="flex:1; padding:12px;" onclick="doBan(document.getElementById('manual_input').value, null)">حظر كـ جهاز 🚫</button>
+            <button class="btn-ip" style="flex:1; padding:12px;" onclick="doBan(null, document.getElementById('manual_input').value)">حظر كـ IP 🌐</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>المتواجدون الآن (أونلاين)</h2>
+        <div class="table-responsive">
+            <table>
+                <tr><th>المستخدم</th><th>IP الشبكة</th><th>بصمة الجهاز</th><th>الغرفة الحالية</th><th>الإجراءات السريعة</th></tr>
+                {% for u in online %}
+                <tr>
+                    <td>{{ u.user }}</td>
+                    <td><code>{{ u.ip }}</code></td>
+                    <td><code>{{ u.device_id }}</code></td>
+                    <td style="color:#00a884; font-weight:bold;">{{ u.room }}</td>
+                    <td>
+                        <button class="btn-ban" onclick="doBan('{{ u.device_id }}', null)">حظر جهاز</button>
+                        <button class="btn-ip" onclick="doBan(null, '{{ u.ip }}')">حظر IP</button>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not online %}
+                <tr><td colspan="5" style="color:#8696a0;">لا يوجد متصلين حالياً</td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    <div class="box" style="border-color:#7e57c2;">
+        <h2 style="color:#b39ddb;">حسابات المستخدمين 👤 <span style="font-size:13px; color:#8696a0;">({{ users|length }})</span></h2>
+        <p style="margin:0 0 10px 0; font-size:13px; color:#8696a0;">🔐 كلمات السر مشفّرة ولا تظهر هنا إطلاقاً — يظهر اسم الحساب والجنس فقط، ويمكنك حذف الحساب.</p>
+        <div class="table-responsive">
+            <table style="min-width:520px;">
+                <tr><th>#</th><th>اسم الحساب</th><th>الجنس</th><th>تاريخ الإنشاء</th><th>الحالة</th><th>الإجراء</th></tr>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td style="font-weight:bold;">{{ u.username }}</td>
+                    <td><span class="badge {{ u.gender }}">{{ 'ذكر 🐻' if u.gender == 'male' else 'أنثى 🐻‍❄️' }}</span></td>
+                    <td style="direction:ltr; font-size:12px;">{{ u.created }}</td>
+                    <td><span class="badge {{ 'on' if u.online else 'off' }}">{{ 'متصل الآن' if u.online else 'غير متصل' }}</span></td>
+                    <td><button class="btn-ban js-del-user" data-id="{{ u.id }}" data-name="{{ u.username }}">حذف الحساب 🗑️</button></td>
+                </tr>
+                {% endfor %}
+                {% if not users %}
+                <tr><td colspan="6" style="color:#8696a0;">لا توجد حسابات مسجّلة بعد</td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    <div class="box" id="monitor-box" style="border-color:#e67e22; display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="color:#e67e22; margin:0;"><span class="live-dot"></span>مراقبة مباشرة للغرفة: <span id="mon-room" style="color:#fff;"></span></h2>
+            <button class="btn-ban" style="padding:8px 14px;" onclick="stopWatch()">إيقاف المراقبة ⏹️</button>
+        </div>
+        <p style="margin:8px 0; font-size:12px; color:#8696a0;">👻 أنت مراقب خفي: بلا حساب ولا يظهر اسمك في قائمة المتواجدين ولا يعرف أحد في الغرفة بوجودك.</p>
+        <div style="font-size:13px; margin-bottom:8px;">المتواجدون الآن: <b id="mon-users" style="color:#00a884;">--</b></div>
+        <div id="mon-list"></div>
+    </div>
+
+    <div class="box">
+        <h2>إدارة غرف المحادثة الموجودة 💬</h2>
+        <div class="table-responsive">
+            <table>
+                <tr><th>معرف الغرفة</th><th>اسم الغرفة</th><th>كلمة سر الغرفة</th><th>التحكم بالنظام</th></tr>
+                {% for r in rooms %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td style="font-weight: bold; color: #00a884;">{{ r.name }}</td>
+                    <td><code>{{ r.password }}</code></td>
+                    <td>
+                        <button class="btn-watch js-watch" data-room="{{ r.name }}">مراقبة مباشرة 👁️</button>
+                        <button class="btn-ban js-del-room" data-id="{{ r.id }}" data-name="{{ r.name }}">حذف الغرفة نهائياً 🗑️</button>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not rooms %}
+                <tr><td colspan="4" style="color:#8696a0;">لا يوجد غرف منشأة حالياً في النظام</td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    <div class="box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>أجهزة وزوار دخلوا سابقاً (السجل التاريخي)</h2>
+            <button class="btn-ban" style="background: #e74c3c; padding: 8px 15px;" onclick="deleteLog('all')">مسح السجل وآخر دخول للجميع 🧹</button>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <tr><th>الاسم</th><th>الـ IP</th><th>البصمة</th><th>الغرفة</th><th>وقت الزيارة</th><th>الإجراء</th></tr>
+                {% for h in history %}
+                <tr>
+                    <td>{{ h.username }}</td>
+                    <td><code>{{ h.ip_address }}</code></td>
+                    <td><code>{{ h.device_id }}</code></td>
+                    <td style="color:#00a884; font-weight:bold;">{{ h.room_name }}</td>
+                    <td style="direction: ltr; font-size:12px;">{{ h.last_visit }}</td>
+                    <td>
+                        <button class="btn-ban" onclick="doBan('{{ h.device_id }}', null)">جهاز</button>
+                        <button class="btn-ip" onclick="doBan(null, '{{ h.ip_address }}')">IP</button>
+                        <button class="btn-ban" style="background: #7f8c8d;" onclick="deleteLog('{{ h.id }}')">حذف سجله 🗑️</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <div class="box" style="border-color:#ff4b4b;">
+        <h2 style="color:#ff4b4b;">قائمة المحظورين (Ban List)</h2>
+        
+        <h3>الأجهزة المحظورة:</h3>
+        <div class="table-responsive">
+            <table>
+                <tr><th>بصمة الجهاز (Device ID)</th><th>إجراء</th></tr>
+                {% for b in banned_devs %}
+                <tr>
+                    <td><code>{{ b.device_id }}</code></td>
+                    <td><button class="btn-unban" onclick="doUnban('{{ b.device_id }}', null)">إلغاء حظر الجهاز</button></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <h3>عناوين الـ IP المحظورة:</h3>
+        <div class="table-responsive">
+            <table>
+                <tr><th>عنوان الـ IP</th><th>إجراء</th></tr>
+                {% for b in banned_ips %}
+                <tr>
+                    <td><code>{{ b.ip_address }}</code></td>
+                    <td><button class="btn-unban" onclick="doUnban(null, '{{ b.ip_address }}')">إلغاء حظر الـ IP</button></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <script>
+        const p = new URLSearchParams(window.location.search).get('pass');
+        
+        function updateGlobalPassword() {
+            const newPass = document.getElementById('new_global_pass_input').value;
+            if(!newPass.trim()) return alert("يرجى إدخال كلمة سر صالحة");
+            if(!confirm("هل أنت متأكد من تغيير كلمة سر دخول الموقع بالكامل؟")) return;
+            
+            fetch('/api/admin/update_global_pass', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({new_global_pass: newPass, pass: p})
+            }).then(res => {
+                if(res.ok) { alert("تم الحفظ بنجاح ✅"); location.reload(); }
+                else { alert("حدث خطأ في الصلاحيات"); }
+            });
+        }
+
+        function deleteRoom(roomId, roomName) {
+            if(!confirm(`هل أنت متأكد من حذف الغرفة [${roomName}] نهائياً بكل محتوياتها؟`)) return;
+            fetch('/api/admin/delete_room', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({room_id: roomId, pass: p})
+            }).then(res => {
+                if(res.ok) { alert("تم حذف الغرفة بنجاح 🧹"); location.reload(); }
+            });
+        }
+
+        function deleteLog(logId) {
+            let msg = logId === 'all' 
+                ? "هل أنت متأكد من مسح جميع السجلات وحذف قائمة (آخر دخول) لجميع الغرف؟" 
+                : "هل تريد تأكيد مسح هذا السجل وحذفه من شاشات الغرف (آخر دخول) فوراً؟";
+                
+            if(!confirm(msg)) return;
+            
+            fetch('/api/admin/delete_log', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({log_id: logId, pass: p})
+            }).then(res => {
+                if(res.ok) { alert("تم تصفية السجل وحذف آخر دخول بنجاح ✅"); location.reload(); }
+            });
+        }
+
+        function doBan(devId, ipAddr) {
+            if(!confirm("تأكيد إجراء الحظر وطرد المستخدم؟")) return;
+            fetch('/api/ban', {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({device_id: devId, ip: ipAddr, pass: p})
+            }).then(() => location.reload());
+        }
+
+
+        // ---------- حذف حساب / حذف غرفة (عبر data-attributes لتفادي مشاكل الاقتباس) ----------
+        document.querySelectorAll('.js-del-user').forEach(b => b.addEventListener('click', () => {
+            if(!confirm(`حذف الحساب [${b.dataset.name}] نهائياً؟ سيُطرد فوراً ويستطيع أي شخص تسجيل الاسم من جديد.`)) return;
+            fetch('/api/admin/delete_user', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({user_id: b.dataset.id, pass: p})
+            }).then(r => { if(r.ok) location.reload(); else alert('تعذّر حذف الحساب'); });
+        }));
+        document.querySelectorAll('.js-del-room').forEach(b => b.addEventListener('click', () => deleteRoom(b.dataset.id, b.dataset.name)));
+
+        // ---------- المراقبة الحية الخفية ----------
+        let sock = null, watchingRoom = null;
+        const monList = document.getElementById('mon-list');
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const tickHtml = st => st === 'read' ? '<span class="tick read">✓✓</span>' : st === 'delivered' ? '<span class="tick">✓✓</span>' : '<span class="tick">✓</span>';
+
+        function rxHtml(rx) {
+            try { const o = typeof rx === 'string' ? JSON.parse(rx || '{}') : rx;
+                return Object.keys(o).map(e => `${esc(e)} ${o[e].length}`).join('  '); } catch(e) { return ''; }
+        }
+        function monNode(d) {
+            const div = document.createElement('div');
+            div.id = 'mm-' + d.id;
+            if (d.username === '⚙️ النظام') { div.className = 'mm sys'; div.textContent = d.msg; return div; }
+            div.className = 'mm';
+            let h = `<div class="who"><span>${d.gender === 'female' ? '🐻‍❄️' : '🐻'} ${esc(d.username)}</span><span class="t">${esc(d.time)} <span class="st">${tickHtml(d.status)}</span></span></div>`;
+            if (d.reply_to) {
+                try { const r = JSON.parse(d.reply_to);
+                    h += `<div class="rp">↪ ${esc(r.user)}: ${r.deleted ? '🚫 رسالة محذوفة' : ((r.file ? (r.file_type === 'image' ? '📷 ' : '📎 ') : '') + esc(r.text || ''))}${r.orig_deleted ? ' <i>(الأصل محذوف)</i>' : ''}</div>`;
+                } catch(e) {}
+            }
+            if (d.file) {
+                const f = esc(d.file);
+                if (d.file_type === 'image') h += `<a href="${f}" target="_blank"><img src="${f}"></a>`;
+                else if (d.file_type === 'video') h += `<video controls preload="metadata" src="${f}"></video>`;
+                else if (d.file_type === 'audio') h += `<audio controls src="${f}"></audio>`;
+                else h += `<a href="${f}" target="_blank" style="color:#00a884;">📄 ملف مرفق</a>`;
+            }
+            if (d.msg) h += `<div>${esc(d.msg).replace(/\n/g, '<br>')}</div>`;
+            h += `<div class="rx">${rxHtml(d.reactions)}</div>`;
+            div.innerHTML = h;
+            return div;
+        }
+        function stick() { return monList.scrollHeight - monList.scrollTop - monList.clientHeight < 80; }
+        function scrollEnd() { monList.scrollTop = monList.scrollHeight; }
+
+        function ensureSocket() {
+            if (sock) return;
+            sock = io({transports: ['websocket', 'polling']});
+            sock.on('watch_history', d => {
+                monList.innerHTML = '';
+                d.messages.forEach(m => monList.appendChild(monNode(m)));
+                document.getElementById('mon-users').textContent = d.users.length ? d.users.join('، ') : 'لا أحد';
+                scrollEnd();
+            });
+            sock.on('watch_error', e => alert('تعذّرت المراقبة: ' + e));
+            sock.on('message', d => { const s = stick(); monList.appendChild(monNode(d)); if (s) scrollEnd(); });
+            sock.on('message_deleted', d => { const n = document.getElementById('mm-' + d.id); if (n) n.remove(); });
+            sock.on('reload_history_chunk', msgs => { const s = stick(); monList.innerHTML = ''; msgs.forEach(m => monList.appendChild(monNode(m))); if (s) scrollEnd(); });
+            sock.on('update_reaction', d => { const n = document.querySelector('#mm-' + d.msg_id + ' .rx'); if (n) n.innerHTML = rxHtml(d.reactions); });
+            sock.on('status_update', list => list.forEach(u => { const n = document.querySelector('#mm-' + u.id + ' .st'); if (n) n.innerHTML = tickHtml(u.status); }));
+            sock.on('update_users', d => { document.getElementById('mon-users').textContent = d.users.length ? d.users.map(u => u.name || u).join('، ') : 'لا أحد'; });
+            sock.on('connect', () => { if (watchingRoom) sock.emit('admin_watch', {pass: p, room: watchingRoom}); });
+        }
+        function startWatch(room) {
+            ensureSocket();
+            watchingRoom = room;
+            document.getElementById('mon-room').textContent = room;
+            document.getElementById('monitor-box').style.display = 'block';
+            monList.innerHTML = '<div style="color:#8696a0; text-align:center;">جاري الاتصال...</div>';
+            if (sock.connected) sock.emit('admin_watch', {pass: p, room});
+            document.getElementById('monitor-box').scrollIntoView({behavior: 'smooth'});
+        }
+        function stopWatch() {
+            if (sock) sock.emit('admin_unwatch', {});
+            watchingRoom = null;
+            document.getElementById('monitor-box').style.display = 'none';
+            monList.innerHTML = '';
+        }
+        document.querySelectorAll('.js-watch').forEach(b => b.addEventListener('click', () => startWatch(b.dataset.room)));
+
+        function doUnban(devId, ipAddr) {
+            if(!confirm("هل تريد إلغاء الحظر عن هذا الهدف؟")) return;
+            fetch('/api/unban', {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({device_id: devId, ip: ipAddr, pass: p})
+            }).then(() => location.reload());
+        }
+    </script>
+</body>
+</html>

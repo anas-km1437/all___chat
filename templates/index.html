@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#fde3c4">
+    <title id="page-title">Promise 6/26</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐻%3C/text%3E%3C/svg%3E">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg1:#fff1d6; --bg2:#fed6b2; --ink:#5a3d2b; --muted:#a98467;
+            --cream:#fff8e6; --cream-b:#e6d0b0; --pink:#ffcebf; --pink-b:#eba598;
+            --accent:#f08a7e; --accent-d:#e0695c; --card:#fff6e7; --line:#ecd5b5;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            margin: 0; color: var(--ink);
+            background: linear-gradient(170deg, var(--bg1) 0%, var(--bg2) 100%);
+            font-family: "Segoe UI", Tahoma, Arial, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Android Emoji", sans-serif;
+            height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button { font-family: inherit; }
+
+        /* ---------- شاشات الدخول / الحسابات / الغرف ---------- */
+        .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; overflow-y: auto; padding: 18px 15px 30px; z-index: 1000;
+            background: linear-gradient(170deg, var(--bg1) 0%, var(--bg2) 100%); }
+        .screen > .inner { width: 100%; max-width: 360px; margin: auto 0; display: flex; flex-direction: column; gap: 14px; }
+        #site-lock-screen { z-index: 2000; display: flex; }
+        .hero { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 118px; }
+        .hero img { height: 112px; width: auto; filter: drop-shadow(0 4px 6px rgba(120,70,40,.15)); animation: heroBob 3.2s ease-in-out infinite; }
+        .hero img:nth-child(2) { animation-delay: -1.6s; }
+        @keyframes heroBob { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
+        .card { background: var(--card); border: 2px solid var(--line); padding: 18px; border-radius: 22px; box-shadow: 0 8px 22px rgba(160,100,60,.16); }
+        .card h3, .card h2 { margin: 0 0 12px; color: var(--accent-d); text-align: center; }
+        .inp { width: 100%; padding: 12px 14px; margin: 5px 0; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font-size: 16px; outline: none; font-family: inherit; }
+        .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,138,126,.18); }
+        .inp::placeholder { color: #c3a88e; }
+        .btn { width: 100%; padding: 12px; margin: 6px 0 0; border: none; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 var(--accent-d); transition: transform .08s; }
+        .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-d); }
+        .btn.ghost { background: transparent; color: var(--accent-d); box-shadow: none; border: 1.5px solid var(--line); }
+        .btn:disabled { opacity: .6; cursor: wait; }
+        .hint { font-size: 13px; color: var(--muted); text-align: center; margin: 0 0 8px; line-height: 1.6; }
+        .tabs { display: flex; gap: 6px; background: #fbe6cb; padding: 4px; border-radius: 16px; margin-bottom: 12px; }
+        .tab { flex: 1; border: none; background: transparent; padding: 10px 6px; border-radius: 12px; font-size: 15px; font-weight: bold; color: var(--muted); cursor: pointer; }
+        .tab.active { background: #fff; color: var(--accent-d); box-shadow: 0 2px 6px rgba(160,100,60,.15); }
+        .gender-row { display: flex; gap: 10px; margin: 8px 0 4px; }
+        .gender-card { flex: 1; border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 8px 6px 6px; text-align: center; cursor: pointer; font-weight: bold; font-size: 14px; color: var(--muted); transition: .15s; }
+        .gender-card img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 4px; border: 2px solid var(--line); }
+        .gender-card.sel { border-color: var(--accent); background: #fff0ea; color: var(--accent-d); box-shadow: 0 0 0 3px rgba(240,138,126,.18); }
+        .me-row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 8px 12px; }
+        .me-row img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(160,100,60,.25); }
+        .me-row b { flex: 1; font-size: 17px; }
+        .me-row button { border: none; background: #fbe0d8; color: var(--accent-d); border-radius: 12px; padding: 7px 11px; font-weight: bold; cursor: pointer; font-size: 13px; }
+        #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); background: #5a3d2b; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; opacity: 0; pointer-events: none; transition: .25s; z-index: 5000; max-width: 88vw; text-align: center; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ---------- تطبيق الدردشة ---------- */
+        #chat-app { display: none; flex-direction: column; flex: 1; min-height: 0; }
+        #top-bar { background: #fff4e0; padding: 8px 14px 6px; border-bottom: 2px solid var(--line); flex-shrink: 0; z-index: 10; padding-top: calc(8px + env(safe-area-inset-top)); }
+        .btn-logout { padding: 6px 12px; background: #f6a79c; color: #fff; border: none; cursor: pointer; font-weight: bold; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; border-radius: 12px; }
+        .btn-logout:hover { background: var(--accent-d); }
+        .btn-logout:disabled { background: #cdb9a5; cursor: not-allowed; }
+
+        #chat-area { position: relative; flex: 1; min-height: 0; background: linear-gradient(175deg, var(--bg1) 0%, #ffe6c5 45%, var(--bg2) 100%); }
+        #messages { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; overscroll-behavior: contain; }
+        #scroll-content { position: relative; min-height: 100%; }
+        /* طبقة الملصقات: تتحرك مع التمرير وتُنشأ تلقائياً كلما طالت المحادثة */
+        #decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+        .stk { position: absolute; user-select: none; -webkit-user-drag: none; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 2px 3px rgba(150,90,50,.12)); transition: transform .25s cubic-bezier(.3,1.6,.5,1); -webkit-tap-highlight-color: transparent; }
+        .stk.pop { animation: stkPop .7s ease; }
+        @keyframes stkPop { 0%{transform:scale(1) rotate(0)} 25%{transform:scale(1.22) rotate(-7deg) translateY(-10px)} 50%{transform:scale(1.12) rotate(6deg) translateY(-4px)} 75%{transform:scale(1.06) rotate(-3deg)} 100%{transform:scale(1) rotate(0)} }
+        .stk-heart { cursor: default; pointer-events: none; opacity: .95; }
+        .stk-pair { position: absolute; display: flex; align-items: flex-end; pointer-events: none; }
+        .stk-pair img { position: relative; pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 3px rgba(150,90,50,.12)); transition: transform .55s cubic-bezier(.4,1.5,.5,1); }
+        .stk-pair.kiss .l { transform: translateX(var(--dx)) rotate(7deg); }
+        .stk-pair.kiss .r { transform: translateX(calc(var(--dx) * -1)) rotate(-7deg); }
+        .float-heart { position: absolute; pointer-events: none; font-size: 22px; animation: floatUp 1.5s ease-out forwards; z-index: 3; }
+        @keyframes floatUp { 0%{opacity:0;transform:translateY(0) scale(.5)} 15%{opacity:1} 100%{opacity:0;transform:translateY(-90px) scale(1.25) rotate(14deg)} }
+
+        #msg-list { position: relative; z-index: 1; list-style: none; margin: 0 auto; padding: 18px 12px 22px; display: flex; flex-direction: column; gap: 14px; pointer-events: none; max-width: 100%; }
+        body[data-device="pc"] #msg-list { max-width: 840px; padding-inline: 18px; }
+        #msg-list button { pointer-events: auto; }
+        .msg-row { display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+        .msg-row.mine { justify-content: flex-start; flex-direction: row-reverse; margin-top: 4px; }
+        .msg-row.other { margin-top: 12px; }
+        .msg-row.has-peek { margin-top: 26px; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; background: #fde7cf; box-shadow: 0 2px 5px rgba(160,100,60,.25); pointer-events: auto; flex-shrink: 0; margin-bottom: 2px; }
+        .bubble { position: relative; pointer-events: auto; max-width: 80%; min-width: 74px; padding: 9px 15px 7px; border-radius: 22px; word-wrap: break-word; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; border: 2px solid; transition: box-shadow .4s; }
+        body[data-device="pc"] .bubble { max-width: 560px; }
+        .other .bubble { background: var(--cream); border-color: var(--cream-b); border-bottom-right-radius: 22px; color: var(--ink); box-shadow: 0 3px 8px rgba(160,100,60,.10); }
+        .mine .bubble { background: var(--pink); border-color: var(--pink-b); color: #5b3329; box-shadow: 0 3px 8px rgba(200,100,80,.13); }
+        /* آذان الدب فوق فقاعات الآخرين */
+        .other .bubble::before, .other .bubble::after { content: ''; position: absolute; top: -13px; width: 24px; height: 13px; background: var(--cream); border: 2px solid var(--cream-b); border-bottom: none; border-radius: 13px 13px 0 0; }
+        .other .bubble::before { left: 16px; } .other .bubble::after { right: 16px; }
+        .other.has-spark .bubble > .spk { position: absolute; top: -16px; right: -15px; color: #f2c88c; font-size: 20px; pointer-events: none; }
+        /* قلوب ودب يطل فوق فقاعاتي */
+        .mine .bubble > .hrt { position: absolute; top: -15px; left: -12px; color: #f2749b; font-size: 17px; pointer-events: none; text-shadow: 11px 9px 0 rgba(242,116,155,.55); }
+        .peek { position: absolute; top: -27px; right: 12px; width: 44px; height: auto; margin: 0; pointer-events: none; z-index: 2; filter: drop-shadow(0 -1px 1px rgba(120,70,40,.15)); }
+        .highlight-flash { box-shadow: 0 0 0 4px rgba(240,138,126,.55) !important; }
+        .who { font-size: 12px; font-weight: bold; color: #c47a5a; margin-bottom: 2px; }
+        .text { margin-top: 1px; white-space: normal; }
+        .meta { display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-top: 3px; font-size: 10.5px; color: var(--muted); direction: ltr; }
+        .del-icon { cursor: pointer; font-size: 12px; opacity: .75; }
+        .del-icon:hover { opacity: 1; }
+        .ticks { display: inline-flex; color: #9a928b; line-height: 0; }
+        .ticks.read { color: #1e88e5; }
+        .ticks svg { width: 17px; height: 12px; }
+        .media { max-width: 100%; border-radius: 14px; display: block; margin-top: 4px; }
+        img.media { max-height: 360px; object-fit: contain; background: rgba(255,255,255,.4); }
+        audio.media { height: 40px; width: 230px; max-width: 100%; }
+        video.media { width: 100%; max-height: 360px; }
+        .file-link { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.55); padding: 10px; border-radius: 12px; text-decoration: none; color: var(--accent-d); font-weight: bold; margin-top: 5px; word-break: break-all; }
+
+        .reply-box { background: rgba(255,255,255,.55); border-right: 4px solid var(--accent); padding: 6px 8px; margin-bottom: 6px; border-radius: 10px; font-size: 12px; color: #6b4a38; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .reply-box:hover { background: rgba(255,255,255,.8); }
+        .reply-box .rt { flex: 1; overflow: hidden; }
+        .reply-box strong { color: var(--accent-d); }
+        .reply-box .gone { color: #d9534f; font-style: italic; }
+        .reply-box .note { display: block; font-size: 10.5px; color: #b07a5a; margin-top: 2px; }
+        .reply-box img { height: 36px; width: 36px; object-fit: cover; border-radius: 8px; margin: 0; }
+
+        .reactions-wrapper { display: flex; flex-wrap: wrap; gap: 4px; }
+        .reactions-wrapper:not(:empty) { margin-top: 6px; }
+        .rx-badge { display: inline-flex; align-items: center; gap: 3px; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 1px 7px; font-size: 13px; cursor: pointer; user-select: none; }
+        .rx-badge.my-react { background: #ffe1d9; border-color: var(--accent); }
+        .add-reaction-btn { position: absolute; bottom: -10px; inset-inline-end: 12px; display: none; background: #fff; border: 1.5px solid var(--line); border-radius: 50%; width: 21px; height: 21px; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; box-shadow: 0 2px 5px rgba(150,90,50,.25); z-index: 2; user-select: none; }
+        .bubble:hover .add-reaction-btn { display: flex; }
+        @media (hover: none) { .add-reaction-btn { display: flex; opacity: .8; } }
+        .sys-msg { align-self: center; background: rgba(255,255,255,.65); border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; border-radius: 20px; font-size: 12px; text-align: center; margin: 6px 0; pointer-events: auto; }
+        #load-more-btn { background: #fff; color: var(--accent-d); border: 1.5px solid var(--line); padding: 8px 20px; border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; }
+
+        #reaction-picker { display: none; position: fixed; background: #fffaf2; border: 2px solid var(--line); padding: 7px 12px; border-radius: 30px; box-shadow: 0 6px 18px rgba(120,70,40,.25); z-index: 2000; gap: 9px; align-items: center; width: max-content; max-width: calc(100vw - 16px); white-space: nowrap; }
+        #reaction-picker span { cursor: pointer; font-size: 23px; transition: transform .15s; display: inline-block; user-select: none; }
+        #reaction-picker span:hover { transform: scale(1.3); }
+        #reaction-picker .rx-more { font-size: 17px; width: 28px; height: 28px; border-radius: 50%; background: #fbe0d8; color: var(--accent-d); display: inline-flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        #reply-preview { display: none; background: #fff3e0; padding: 8px 14px; border-top: 2px solid var(--accent); align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); flex-shrink: 0; gap: 10px; }
+        #reply-text { display: flex; flex: 1; align-items: center; overflow: hidden; }
+        #audio-ui-container { display: none; background: #fff3e0; padding: 10px 15px; border-top: 2px solid #f26b6b; flex-shrink: 0; }
+        .audio-btn { padding: 8px 15px; border-radius: 20px; font-size: 14px; border: none; color: #fff; cursor: pointer; font-weight: bold; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        .pulse-icon { animation: pulse 1.5s infinite; }
+
+        /* ---------- شريط الكتابة (مثل التصميم) ---------- */
+        .input-bar { display: none; direction: ltr; padding: 8px 10px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); background: #fde9d2; align-items: flex-end; gap: 6px; flex-shrink: 0; width: 100%; position: relative; z-index: 50; border-top: 1.5px solid #f3d6b6; }
+        .ib { border: none; background: transparent; color: #3a2a20; width: 40px; height: 40px; min-width: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-bottom: 2px; }
+        .ib svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .ib:hover { background: rgba(240,138,126,.15); }
+        .ib.small { width: 36px; height: 36px; min-width: 36px; margin: 0 0 1px; color: #3a2a20; }
+        .ib.small svg { width: 24px; height: 24px; }
+        .pill { flex: 1; display: flex; align-items: flex-end; background: #fff6e7; border: 2px solid #ecd5b5; border-radius: 28px; padding: 3px 6px 3px 4px; min-width: 0; direction: ltr; }
+        #msg-input { flex: 1; min-width: 0; background: transparent; border: none; color: var(--ink); padding: 9px 10px; font-size: 16px; outline: none; resize: none; min-height: 40px; max-height: 120px; overflow-y: auto; line-height: 21px; font-family: inherit; }
+        #msg-input::placeholder { color: #9d9189; }
+        #send-btn { width: 46px; height: 46px; min-width: 46px; border-radius: 50%; background: #f28b82; color: #fff; display: flex; align-items: center; justify-content: center; margin: 0 0 1px; padding: 0; flex-shrink: 0; border: none; cursor: pointer; box-shadow: 0 3px 0 #de6f65; }
+        #send-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #de6f65; }
+        #send-btn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+        #upload-indicator { display: none; position: absolute; top: -45px; left: 10px; right: 10px; background: var(--accent); color: white; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; text-align: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.15); z-index: 10; direction: rtl; }
+        #scroll-bottom-btn { display: none; position: fixed; bottom: calc(82px + env(safe-area-inset-bottom)); right: 18px; width: 42px; height: 42px; background: #fff; border: 2px solid var(--line); border-radius: 50%; color: var(--accent-d); font-size: 20px; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(120,70,40,0.25); z-index: 100; }
+        #unread-badge { display: none; position: absolute; top: -7px; left: -7px; background: var(--accent); color: #fff; font-size: 12px; font-weight: bold; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; align-items: center; justify-content: center; }
+
+        /* ---------- نافذة الإيموجي (من v7 بألوان التصميم الجديد) ---------- */
+        /* Emoji picker: anchored to the viewport so it is never clipped by the chat bar. */
+        #emoji-panel {
+            display: none;
+            position: fixed;
+            right: 10px;
+            bottom: calc(68px + env(safe-area-inset-bottom));
+            width: min(440px, calc(100vw - 20px));
+            height: min(540px, 72dvh);
+            min-height: 290px;
+            max-height: calc(100dvh - 105px);
+            background: #fff7ee;
+            border: 1px solid #f6dcc3;
+            border-radius: 14px;
+            box-shadow: 0 12px 34px rgba(120,70,40,.30);
+            z-index: 1200;
+            flex-direction: column;
+            overflow: hidden;
+            direction: ltr;
+            isolation: isolate;
+        }
+        #emoji-panel.is-expanded {
+            width: min(560px, calc(100vw - 20px));
+            height: min(760px, 88dvh);
+            max-height: calc(100dvh - 90px);
+        }
+        .emoji-panel-toolbar {
+            height: 42px;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 10px;
+            color: #5a3d2b;
+            background: #fdebd9;
+            border-bottom: 1px solid #f6dcc3;
+            box-sizing: border-box;
+            direction: rtl;
+            flex-shrink: 0;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+        .emoji-panel-toolbar:active { cursor: grabbing; }
+        .emoji-panel-title { font-size: 13px; font-weight: 700; color: #5a3d2b; }
+        .emoji-panel-actions { display: flex; align-items: center; gap: 5px; }
+        .emoji-panel-action {
+            width: 30px !important;
+            height: 30px;
+            min-width: 30px;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0;
+            border-radius: 8px;
+            color: #7a5640;
+            background: #fff7ee;
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .emoji-panel-action:hover,
+        .emoji-panel-action:focus-visible { background: #f6dcc3; color: #5a3d2b; outline: 1px solid #e8896f; }
+        /* Recent emojis are a normal category tab, not a separate strip. */
+        #emoji-category-tabs {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex: 0 0 42px;
+            min-height: 42px;
+            padding: 3px 7px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            background: #fbe8d3;
+            border-bottom: 1px solid #f6dcc3;
+            scrollbar-width: thin;
+            direction: ltr;
+        }
+        .emoji-category-tab {
+            flex: 0 0 36px;
+            width: 36px !important;
+            min-width: 36px;
+            height: 34px;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0;
+            border-radius: 8px;
+            color: #5a3d2b;
+            background: transparent;
+            font: 22px/1 "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif;
+            font-variant-emoji: emoji;
+            cursor: pointer;
+        }
+        .emoji-category-tab:hover { background: #f6dcc3; }
+        .emoji-category-tab.is-active {
+            background: #f9d9bd;
+            box-shadow: inset 0 -3px #e8896f;
+        }
+        #emoji-new-face-grid {
+            display: none;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            padding: 3px 10px;
+            background: #fff7ee;
+            border-bottom: 1px solid #f6dcc3;
+            direction: ltr;
+        }
+        .emoji-new-label {
+            color: #a07c64;
+            font-size: 11px;
+            white-space: nowrap;
+            direction: rtl;
+        }
+        #emoji-new-face-grid .emoji-grid-item {
+            flex: 0 0 40px;
+            width: 40px !important;
+            height: 40px;
+            border: 1px solid #e8cfb5;
+            background: #fbe8d3;
+        }
+        #emoji-new-face-grid .emoji-grid-item:hover {
+            background: #f6dcc3;
+            border-color: #e8896f;
+        }
+
+        #emoji-recent-grid {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 8px;
+            grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+            align-content: start;
+            gap: 5px;
+            background: #fff7ee;
+        }
+        .emoji-grid-item {
+            font-variant-emoji: emoji;
+            width: 100% !important;
+            min-width: 0;
+            height: 43px;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #5a3d2b;
+            font: 25px/1 "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif;
+            font-variant-emoji: emoji;
+            cursor: pointer;
+        }
+        .emoji-grid-item:hover { background: #f6dcc3; }
+        .emoji-recent-empty {
+            grid-column: 1 / -1;
+            color: #a07c64;
+            text-align: center;
+            padding: 22px 8px;
+            font-size: 13px;
+        }
+        /* Arabic search sits outside the component so Arabic aliases work on every browser. */
+        #emoji-arabic-search {
+            flex: 0 0 auto; width: calc(100% - 20px); margin: 7px 10px; box-sizing: border-box;
+            height: 38px; padding: 0 13px; border: 1px solid #e8cfb5; border-radius: 20px;
+            outline: none; background: #fdebd9; color: #5a3d2b; font: inherit; font-size: 13px;
+            direction: rtl; text-align: right;
+        }
+        #emoji-arabic-search:focus { border-color: #e8896f; }
+        #emoji-arabic-results {
+            display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px;
+            grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); align-content: start; gap: 5px;
+            background: #fff7ee;
+        }
+        .emoji-arabic-result {
+            height: 42px; border: 0; border-radius: 8px; background: transparent; color: #5a3d2b;
+            font: 25px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif; cursor: pointer;
+            font-variant-emoji: emoji;
+        }
+        .emoji-arabic-result:hover { background: #f6dcc3; }
+        .emoji-search-empty { grid-column: 1 / -1; color: #a07c64; text-align: center; padding: 18px 4px; font-size: 13px; }
+        unicode-emoji-picker {
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            height: 0;
+            min-height: 0;
+            --fill-color: #fff7ee;
+            --text-color: #5a3d2b;
+            --tabs-border-color: #f6dcc3;
+            --tab-fill-color-hover: #f6dcc3;
+            --tab-active-marker-color: #e8896f;
+            --content-scrollbar-thumb-fill-color: #e8cfb5;
+            --content-scrollbar-thumb-fill-color-hover: #d9b999;
+            --title-bar-fill-color: #fbe8d3;
+            --search-input-border-color: #e8cfb5;
+            --search-input-border-color-hover: #e8896f;
+            --emoji-border-color-hover: #e8896f;
+            --emoji-variation-marker-color: #e8896f;
+            --emoji-variation-marker-color-hover: #e8896f;
+            --variations-backdrop-fill-color: rgba(120,70,40,.28);
+            --variations-fill-color: #fbe8d3;
+            --emoji-font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif;
+            --emoji-size: 1.55em;
+            --min-emoji-col-count: 7;
+            --max-emoji-col-count: 10;
+            --min-emoji-row-count: 4;
+            --max-emoji-row-count: 9;
+            --emoji-variation-marker-color: #e8896f;
+        }
+        /* The app-owned category row includes the Recently Used category. */
+        unicode-emoji-picker::part(tabs-wrapper) { display: none; }
+        unicode-emoji-picker::part(search-input) {
+            background: #fdebd9;
+            color: #5a3d2b;
+            border-radius: 18px;
+            direction: ltr;
+        }
+        unicode-emoji-picker::part(emoji) {
+            border-radius: 8px;
+            font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif;
+            font-variant-emoji: emoji;
+        }
+        unicode-emoji-picker::part(emoji active),
+        unicode-emoji-picker::part(emoji):hover,
+        unicode-emoji-picker::part(emoji):focus-visible {
+            background: #f6dcc3;
+            outline-color: #e8896f;
+        }
+        unicode-emoji-picker::part(variations) {
+            background: #fbe8d3;
+            border: 1px solid #e8cfb5;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(120,70,40,.28);
+        }
+        .emoji-tone-popover {
+            position: absolute;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            max-width: calc(100% - 16px);
+            padding: 6px;
+            background: #fdebd9;
+            border: 1px solid #e8cfb5;
+            border-radius: 13px;
+            box-shadow: 0 8px 22px rgba(120,70,40,.30);
+            direction: ltr;
+        }
+        .emoji-tone-option {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px !important;
+            height: 36px;
+            min-width: 35px;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 8px;
+            background: transparent;
+            color: #5a3d2b;
+            font: 23px/1 "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Android Emoji", sans-serif;
+            font-variant-emoji: emoji;
+        }
+        .emoji-tone-option:hover,
+        .emoji-tone-option:focus-visible { background: #f6dcc3; outline: 1px solid #e8896f; }
+        @media (max-width: 600px) {
+            #emoji-panel {
+                left: 8px;
+                right: 8px;
+                bottom: calc(70px + env(safe-area-inset-bottom));
+                width: auto;
+                height: min(80dvh, 680px);
+                min-height: 320px;
+                max-height: calc(100dvh - 82px);
+                border-radius: 13px;
+            }
+            #emoji-panel.is-expanded {
+                left: 8px;
+                right: 8px;
+                width: auto;
+                height: min(88dvh, 760px);
+                max-height: calc(100dvh - 76px);
+            }
+            unicode-emoji-picker {
+                --emoji-size: 1.45em;
+                --min-emoji-col-count: 7;
+                --max-emoji-col-count: 8;
+                --min-emoji-row-count: 4;
+                --max-emoji-row-count: 8;
+            }
+        }
+        @media (max-height: 520px) {
+            #emoji-panel { height: min(82dvh, 520px); min-height: 220px; }
+            #emoji-panel.is-expanded { height: 90dvh; }
+        }
+        @media (max-width: 380px) {
+            .emoji-panel-title { font-size: 12px; }
+            .emoji-panel-action { width: 28px !important; min-width: 28px; height: 28px; }
+            .emoji-category-tab { flex-basis: 33px; width: 33px !important; min-width: 33px; font-size: 20px; }
+            #emoji-category-tabs { gap: 2px; padding-inline: 5px; }
+        }
+
+    </style>
+</head>
+<body data-device="mobile">
+
+<!-- 1) قفل الموقع -->
+<div id="site-lock-screen" class="screen">
+    <div class="inner">
+        <div class="hero"><img src="/static/stickers/pA_brown.webp" alt=""><img src="/static/stickers/pA_white.webp" alt=""></div>
+        <div class="card" style="text-align:center;">
+            <h2>دخول 🔒</h2>
+            <p class="hint">الموقع محمي، يرجى إدخال كلمة سر الدخول</p>
+            <input class="inp" type="password" id="global-site-pass" placeholder="كلمة سر الموقع..." onkeydown="if(event.key==='Enter')unlockSite()">
+            <button class="btn" onclick="unlockSite()">دخول للموقع 🔑</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2) تسجيل الدخول / إنشاء حساب -->
+<div id="auth-screen" class="screen">
+    <div class="inner">
+        <div class="hero"><img src="/static/stickers/pB_brown.webp" alt=""><img src="/static/stickers/pB_white.webp" alt=""></div>
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" id="tab-login" onclick="showAuthTab('login')">تسجيل الدخول</button>
+                <button class="tab" id="tab-reg" onclick="showAuthTab('register')">إنشاء حساب</button>
+            </div>
+
+            <div id="form-login">
+                <input class="inp" id="l-u" placeholder="اسم الحساب" autocomplete="username">
+                <input class="inp" id="l-p" type="password" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+                <button class="btn" id="l-btn" onclick="doLogin()">دخول 🐻</button>
+            </div>
+
+            <div id="form-reg" style="display:none;">
+                <input class="inp" id="r-u" placeholder="اسم الحساب (3 - 20 حرفاً)" autocomplete="username" maxlength="20">
+                <input class="inp" id="r-p" type="password" placeholder="كلمة السر (4 أحرف على الأقل)" autocomplete="new-password">
+                <input class="inp" id="r-p2" type="password" placeholder="أعد كتابة كلمة السر" autocomplete="new-password">
+                <div class="hint" style="margin:8px 0 0;">اختر الجنس — تُحدَّد صورة حسابك تلقائياً</div>
+                <div class="gender-row">
+                    <div class="gender-card" id="g-male" onclick="selectGender('male')"><img src="/static/avatars/boy.jpg" alt="">ذكر</div>
+                    <div class="gender-card" id="g-female" onclick="selectGender('female')"><img src="/static/avatars/girl.jpg" alt="">أنثى</div>
+                </div>
+                <button class="btn" id="r-btn" onclick="doRegister()">إنشاء الحساب ✨</button>
+                <p class="hint" style="margin:10px 0 0;">🔐 كلمة السر محفوظة مشفّرة، ولا يراها أحد حتى الأدمن.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3) الغرف -->
+<div id="rooms-screen" class="screen">
+    <div class="inner">
+        <div class="me-row">
+            <img id="me-avatar" src="/static/avatars/boy.jpg" alt="">
+            <b id="me-name"></b>
+            <button onclick="accountLogout()">تسجيل خروج</button>
+        </div>
+        <div class="card">
+            <h3>دخول إلى غرفة</h3>
+            <input class="inp" id="r" placeholder="اسم الغرفة" onkeydown="if(event.key==='Enter')document.getElementById('p').focus()">
+            <input class="inp" id="p" type="password" placeholder="كلمة سر الغرفة" onkeydown="if(event.key==='Enter')joinR()">
+            <button class="btn" onclick="joinR()">دخول المحادثة 💬</button>
+        </div>
+        <div class="card">
+            <h3>إنشاء غرفة جديدة</h3>
+            <input class="inp" id="n-n" placeholder="اسم الغرفة">
+            <input class="inp" id="n-p" type="password" placeholder="كلمة سر الغرفة">
+            <button class="btn ghost" onclick="createR()">إنشاء الغرفة</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- 4) الدردشة -->
+<div id="chat-app">
+    <div id="top-bar">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div style="display:flex; align-items:center; gap:12px; flex:1; overflow:hidden; padding-left:10px;">
+                <span id="status-badge" style="font-size:11px; font-weight:bold; color:#2e9e6b; flex-shrink:0;">🟢 متصل</span>
+                <span id="online-users-names" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">المتواجدون: --</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                <span id="o-c" style="color:#2e9e6b; font-weight:bold; font-size:14px;" title="عدد المتصلين">🟢 0</span>
+                <button id="logout-btn" class="btn-logout" title="الخروج من الغرفة">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    خروج
+                </button>
+            </div>
+        </div>
+        <div id="last-seen-user" style="font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:5px; line-height:1.6;">
+            سجل المغادرين: لا يوجد أحد خارج الغرفة حالياً
+        </div>
+    </div>
+
+    <div id="chat-area">
+        <div id="messages">
+            <div id="scroll-content">
+                <div id="decor"></div>
+                <ul id="msg-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="scroll-bottom-btn" onclick="scrollToBottomManual()">
+        <div id="unread-badge">0</div>
+        ⬇️
+    </div>
+
+    <div id="reaction-picker"></div>
+
+    <div id="reply-preview">
+        <div id="reply-text"></div>
+        <span onclick="cancelReply()" style="cursor:pointer; color:#e0695c; font-weight:bold; font-size:17px; padding:0 5px;">✖</span>
+    </div>
+
+    <div id="audio-ui-container">
+        <div id="recording-state" style="display:none; align-items:center; justify-content:space-between; width:100%;">
+            <span style="color:#e0443f; font-weight:bold;"><span class="pulse-icon">🔴</span> جاري التسجيل...</span>
+            <button class="audio-btn" style="background:#e0443f;" onclick="stopRecording()">إيقاف التسجيل ⏹️</button>
+        </div>
+        <div id="preview-state" style="display:none; align-items:center; gap:10px; width:100%;">
+            <audio id="audio-preview-player" controls style="flex:1; height:40px;"></audio>
+            <button class="audio-btn" style="background:var(--accent);" onclick="sendAudioBlob()">إرسال ➤</button>
+            <button class="audio-btn" style="background:#f1d9c3; color:#e0443f;" onclick="cancelAudioBlob()">حذف 🗑️</button>
+        </div>
+    </div>
+
+    <div class="input-bar" id="chat-bar">
+        <div id="upload-indicator">جاري الرفع... ⏳</div>
+
+    <div id="emoji-panel" aria-label="نافذة الإيموجي">
+        <div class="emoji-panel-toolbar">
+            <span class="emoji-panel-title">اختيار الإيموجي</span>
+            <div class="emoji-panel-actions">
+                <button type="button" class="emoji-panel-action" id="emoji-expand-btn" onclick="toggleEmojiPanelSize()" title="توسيع النافذة" aria-label="توسيع النافذة">⛶</button>
+                <button type="button" class="emoji-panel-action" onclick="closeEmojiPicker()" title="إغلاق" aria-label="إغلاق">✕</button>
+            </div>
+        </div>
+        <input id="emoji-arabic-search" type="search" placeholder="ابحث بالعربية أو الإنجليزية… مثل: قلب، ضحك، سيارة" autocomplete="off" aria-label="البحث عن إيموجي">
+        <div id="emoji-category-tabs" role="tablist" aria-label="فئات الإيموجي">
+            <button type="button" class="emoji-category-tab" data-category="recent" role="tab" aria-label="المستخدمة مؤخراً" title="المستخدمة مؤخراً">🕘</button>
+            <button type="button" class="emoji-category-tab is-active" data-category="face-emotion" role="tab" aria-label="الوجوه والمشاعر" title="الوجوه والمشاعر">😀</button>
+            <button type="button" class="emoji-category-tab" data-category="person-people" role="tab" aria-label="الأشخاص والإيماءات" title="الأشخاص والإيماءات">👋</button>
+            <button type="button" class="emoji-category-tab" data-category="animals-nature" role="tab" aria-label="الحيوانات والطبيعة" title="الحيوانات والطبيعة">🐻</button>
+            <button type="button" class="emoji-category-tab" data-category="food-drink" role="tab" aria-label="الطعام والشراب" title="الطعام والشراب">🍕</button>
+            <button type="button" class="emoji-category-tab" data-category="activities-events" role="tab" aria-label="الأنشطة والفعاليات" title="الأنشطة والفعاليات">⚽</button>
+            <button type="button" class="emoji-category-tab" data-category="travel-places" role="tab" aria-label="السفر والأماكن" title="السفر والأماكن">🚗</button>
+            <button type="button" class="emoji-category-tab" data-category="objects" role="tab" aria-label="الأشياء والأدوات" title="الأشياء والأدوات">💡</button>
+            <button type="button" class="emoji-category-tab" data-category="symbols" role="tab" aria-label="الرموز" title="الرموز">❤️</button>
+            <button type="button" class="emoji-category-tab" data-category="flags" role="tab" aria-label="الأعلام" title="الأعلام">🏳️</button>
+        </div>
+        <div id="emoji-new-face-grid" aria-label="إيموجي جديد من Unicode 18.0">
+            <span class="emoji-new-label">جديد 18.0</span>
+            <button type="button" class="emoji-grid-item" data-emoji="🫫" title="وجه متشقق — Cracking Face" aria-label="إضافة وجه متشقق">🫫</button>
+        </div>
+        <div id="emoji-recent-grid" role="tabpanel" aria-label="الإيموجيات المستخدمة مؤخراً"></div>
+        <div id="emoji-arabic-results" aria-live="polite"></div>
+        <unicode-emoji-picker id="chat-emoji-picker" version="16.0" default-tab="face-emotion" tabs-position="top" disable-variations="true"></unicode-emoji-picker>
+    </div>
+    
+
+
+        <input type="file" id="f" hidden multiple onchange="upF(this)">
+        <input type="file" id="f-cam" hidden accept="image/*" capture="environment" onchange="upF(this)">
+
+        <button class="ib" title="كاميرا" onclick="document.getElementById('f-cam').click()">
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></svg>
+        </button>
+        <button class="ib" id="mic" title="تسجيل صوتي" onclick="togM()">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg>
+        </button>
+
+        <div class="pill">
+            <textarea id="msg-input" dir="auto" placeholder="رسالة..." onkeydown="handleKey(event)" oninput="adjustHeight(this)" rows="1"></textarea>
+            <button class="ib small" id="emoji-toggle" title="إيموجي" onclick="toggleEmojiPicker()">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/></svg>
+            </button>
+            <button class="ib small" title="صورة / ملف" onclick="document.getElementById('f').click()">
+                <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l4.6-4.4 3.4 3.2 3-2.6L20 16.5"/></svg>
+            </button>
+            <button class="ib small" title="قلب" onclick="sendHeart()">
+                <svg viewBox="0 0 24 24"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.5c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
+            </button>
+        </div>
+
+        <button id="send-btn" title="إرسال" onclick="sendM()">
+            <svg viewBox="0 0 24 24"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3z"/></svg>
+        </button>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<script type="module">
+    import { defineUnicodeEmojiPicker } from 'https://cdn.jsdelivr.net/npm/unicode-emoji-picker@2.0.1/+esm';
+    defineUnicodeEmojiPicker();
+</script>
+<script>
+    const socket = io({ transports: ['websocket', 'polling'], upgrade: true });
+
+    // ---------- الحالة العامة ----------
+    let acc = null;                       // {username, gender, token}
+    try { acc = JSON.parse(localStorage.getItem('anas_acc_v8') || 'null'); } catch (_) { acc = null; }
+    let myU = null, myR = null, myRoomPass = '', myGender = 'male', joined = false;
+    let replyTo = null;                   // كائن الرد المعلّق (يبقى حتى لو حُذفت الرسالة الأصلية)
+    let mediaRecorder, audioChunks = [];
+    let pendingAudioBlob = null;
+    let pendingAudioName = null;
+    let reactingToMsgId = null;
+    let emojiTargetMsgId = null;          // null = إدراج في صندوق الكتابة، رقم = تفاعل على رسالة
+    let oldestMsgId = null;
+
+    let isScrolledUp = false;
+    let unreadCount = 0;
+    let originalTitle = document.title;
+    let titleNotificationTimer = null;
+
+    const SYSTEM_NAME = '⚙️ النظام';
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const avatarUrl = g => g === 'female' ? '/static/avatars/girl.jpg' : '/static/avatars/boy.jpg';
+    function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function toast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.classList.add('show');
+        clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    async function api(path, body) {
+        try {
+            const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            let data = {}; try { data = await r.json(); } catch (_) {}
+            return { ok: r.ok, status: r.status, data };
+        } catch (e) { return { ok: false, status: 0, data: { msg: 'تعذّر الاتصال بالخادم' } }; }
+    }
+
+    // ---------- إيموجي مؤخراً (من v7) ----------
+    const recentEmojiStorageKey = 'anas_chat_recent_emojis_v7';
+    let recentEmojis = [];
+    try {
+        const savedRecent = JSON.parse(localStorage.getItem(recentEmojiStorageKey) || '[]');
+        recentEmojis = Array.isArray(savedRecent) ? savedRecent.filter(value => typeof value === 'string' && value.trim() && !/[\u{1FAF9}\u{1FAFA}\u{1FACC}\u{1FADD}\u{1F6D9}\u{1FA8B}-\u{1FA8D}]/u.test(value)).slice(0, 18) : [];
+    } catch (_) {
+        recentEmojis = [];
+    }
+    const skinToneModifiers = ['🏻', '🏼', '🏽', '🏾', '🏿'];
+    let currentEmojiCategory = 'face-emotion';
+    let emojiLongPressTimer = null;
+    let emojiLongPressStart = null;
+    let emojiLongPressTriggered = false;
+    let ignoreNextEmojiClickUntil = 0;
+
+    // ---------- آخر التفاعلات المستخدمة على الرسائل ----------
+    const defaultReactions = ['🥲', '❤️', '😂', '😡', '😢', '😘', '🙏'];
+    const recentReactionKey = 'anas_chat_recent_reactions_v8';
+    let recentReactions = [];
+    try {
+        const sv = JSON.parse(localStorage.getItem(recentReactionKey) || '[]');
+        recentReactions = Array.isArray(sv) ? sv.filter(x => typeof x === 'string' && x.trim()).slice(0, 24) : [];
+    } catch (_) { recentReactions = []; }
+    function bumpRecentReaction(emoji) {
+        recentReactions = [emoji, ...recentReactions.filter(x => x !== emoji)].slice(0, 24);
+        try { localStorage.setItem(recentReactionKey, JSON.stringify(recentReactions)); } catch (_) {}
+    }
+    const currentRecentList = () => emojiTargetMsgId !== null ? recentReactions : recentEmojis;
+
+    const logoutBtn = document.getElementById('logout-btn');
+    const statusBadge = document.getElementById('status-badge');
+    const msgContainer = document.getElementById('messages');
+    const msgList = document.getElementById('msg-list');
+    const scrollContent = document.getElementById('scroll-content');
+    const decorLayer = document.getElementById('decor');
+    const scrollBtn = document.getElementById('scroll-bottom-btn');
+    const unreadBadge = document.getElementById('unread-badge');
+
+    msgContainer.addEventListener('scroll', function () {
+        const isAtBottom = msgContainer.scrollHeight - msgContainer.scrollTop - msgContainer.clientHeight <= 120;
+        if (isAtBottom) {
+            isScrolledUp = false; unreadCount = 0;
+            scrollBtn.style.display = 'none'; unreadBadge.style.display = 'none';
+            document.title = originalTitle;
+            if (titleNotificationTimer) clearInterval(titleNotificationTimer);
+        } else {
+            isScrolledUp = true; scrollBtn.style.display = 'flex';
+        }
+    });
+
+    function toggleEmojiPicker() {
+        const panel = document.getElementById('emoji-panel');
+        const isOpen = panel.style.display === 'flex';
+        if (isOpen && emojiTargetMsgId === null) {
+            closeEmojiPicker();
+            return;
+        }
+        emojiTargetMsgId = null;
+        updateEmojiTitle();
+        panel.style.display = 'flex';
+        panel.classList.remove('is-expanded');
+        updateEmojiExpandButton();
+        renderRecentEmojiGrid();
+        applyEmojiCategory(currentEmojiCategory);
+    }
+
+    function closeEmojiPicker() {
+        const panel = document.getElementById('emoji-panel');
+        panel.style.display = 'none';
+        panel.classList.remove('is-expanded');
+        removeEmojiTonePopover();
+        emojiTargetMsgId = null;
+        updateEmojiTitle();
+        updateEmojiExpandButton();
+    }
+
+    function toggleEmojiPanelSize() {
+        const panel = document.getElementById('emoji-panel');
+        panel.classList.toggle('is-expanded');
+        if (panel.style.left && window.innerWidth > 600) {
+            panel.style.width = panel.classList.contains('is-expanded')
+                ? 'min(560px, calc(100vw - 20px))'
+                : 'min(440px, calc(100vw - 20px))';
+        }
+        updateEmojiExpandButton();
+        requestAnimationFrame(() => clampEmojiPanelToViewport());
+    }
+
+    function clampEmojiPanelToViewport() {
+        const panel = document.getElementById('emoji-panel');
+        if (!panel || panel.style.display !== 'flex' || !panel.style.left) return;
+        const rect = panel.getBoundingClientRect();
+        const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+        if (window.innerWidth <= 600) {
+            panel.style.left = '8px';
+            panel.style.right = '8px';
+            panel.style.width = 'auto';
+        } else {
+            const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+            panel.style.left = Math.max(0, Math.min(rect.left, maxLeft)) + 'px';
+            panel.style.right = 'auto';
+        }
+        panel.style.top = Math.max(0, Math.min(rect.top, maxTop)) + 'px';
+    }
+
+    function updateEmojiExpandButton() {
+        const panel = document.getElementById('emoji-panel');
+        const button = document.getElementById('emoji-expand-btn');
+        if (!button) return;
+        const expanded = panel.classList.contains('is-expanded');
+        button.textContent = expanded ? '⤡' : '⛶';
+        button.title = expanded ? 'تصغير النافذة' : 'توسيع النافذة';
+        button.setAttribute('aria-label', button.title);
+    }
+
+    function renderRecentEmojiGrid() {
+        const grid = document.getElementById('emoji-recent-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        if (!currentRecentList().length) {
+            const empty = document.createElement('div');
+            empty.className = 'emoji-recent-empty';
+            empty.textContent = 'ستظهر هنا الإيموجيات التي تستخدمها باستمرار.';
+            grid.appendChild(empty);
+            return;
+        }
+        currentRecentList().slice(0, 36).forEach(emoji => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'emoji-grid-item';
+            button.dataset.emoji = emoji;
+            button.textContent = emoji;
+            button.title = 'إضافة ' + emoji;
+            button.setAttribute('aria-label', 'إضافة ' + emoji);
+            button.addEventListener('click', () => addEmojiToInput(emoji));
+            grid.appendChild(button);
+        });
+    }
+
+    function applyEmojiCategory(category) {
+        const picker = document.getElementById('chat-emoji-picker');
+        const recentGrid = document.getElementById('emoji-recent-grid');
+        const results = document.getElementById('emoji-arabic-results');
+        const newFaceGrid = document.getElementById('emoji-new-face-grid');
+        const tabs = document.querySelectorAll('#emoji-category-tabs [data-category]');
+        tabs.forEach(tab => {
+            const active = tab.dataset.category === category;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (results) results.style.display = 'none';
+        if (newFaceGrid) newFaceGrid.style.display = category === 'face-emotion' ? 'flex' : 'none';
+        if (category === 'recent') {
+            if (picker) picker.style.display = 'none';
+            if (recentGrid) recentGrid.style.display = 'grid';
+            renderRecentEmojiGrid();
+            return;
+        }
+        if (recentGrid) recentGrid.style.display = 'none';
+        if (picker) {
+            picker.style.display = 'block';
+            if (typeof picker.clearSearch === 'function') picker.clearSearch();
+            if (typeof picker.selectTab === 'function') picker.selectTab(category);
+        }
+    }
+
+    function setEmojiCategory(category) {
+        currentEmojiCategory = category;
+        const search = document.getElementById('emoji-arabic-search');
+        if (search) search.value = '';
+        applyEmojiCategory(category);
+    }
+
+    // Arabic aliases for common emoji. The complete Unicode picker remains available
+    // for the full catalogue; these aliases provide practical Arabic search.
+    const arabicEmojiIndex = [
+        ['😀','وجه مبتسم سعيد ابتسامة'],['😃','وجه مبتسم سعيد'],['😄','ضحك ابتسامة'],['😁','ابتسامة'],['😆','ضحك'],['😂','ضحك دموع يضحك'],['🤣','ضحك يتدحرج'],['😊','خجل ابتسامة'],['😍','حب عيون قلوب'],['🥰','حب وجه قلوب'],['😘','قبلة'],['😎','نظارة رائع'],['😭','بكاء دموع'],['😢','حزن بكاء'],['😡','غضب'],['🤔','تفكير يفكر'],['🥺','توسل'],['🤯','انفجار ذهول'],['🫠','ذائب ذوبان'],['🫫','وجه متشقق تشقق تصدع انكسار cracking face cracked'],['🤗','عناق'],
+        ['❤️','قلب حب احمر'],['🧡','قلب برتقالي'],['💛','قلب اصفر'],['💚','قلب اخضر'],['💙','قلب ازرق'],['💜','قلب بنفسجي'],['🖤','قلب اسود'],['🤍','قلب ابيض'],['💔','قلب مكسور'],['💕','قلوب حب'],['💖','قلب لامع'],
+        ['👍','اعجاب ممتاز موافق'],['👎','رفض'],['👏','تصفيق'],['🙏','دعاء شكرا رجاء'],['🤝','مصافحة اتفاق'],['👋','تلويح مرحبا'],['👌','تمام ممتاز'],['✌️','سلام نصر'],['🤞','حظ'],['💪','قوة عضلات'],['🫶','قلب باليدين'],['👀','عيون نظر'],
+        ['🐶','كلب'],['🐱','قطة قط'],['🐭','فأر'],['🐰','ارنب'],['🦊','ثعلب'],['🐻','دب'],['🐼','باندا'],['🦁','اسد'],['🐸','ضفدع'],['🐵','قرد'],['🦋','فراشة'],['🐢','سلحفاة'],['🐬','دلفين'],['🦄','حصان وحيد القرن'],
+        ['🍎','تفاحة فاكهة'],['🍕','بيتزا'],['🍔','برغر همبرغر'],['🍟','بطاطا'],['🍩','دونات'],['🍫','شوكولاتة'],['🍓','فراولة'],['🍉','بطيخ'],['🍌','موز'],['☕','قهوة'],['🧃','عصير'],['🎂','كعكة عيد ميلاد'],
+        ['⚽','كرة قدم'],['🏀','كرة سلة'],['🎮','العاب لعبة'],['🎧','سماعة'],['🎵','موسيقى نوتة'],['🎁','هدية'],['🏆','كأس فوز'],['🚗','سيارة'],['🚕','تاكسي'],['🚌','حافلة باص'],['🏎️','سيارة سباق'],['✈️','طائرة'],['🚀','صاروخ'],['🚲','دراجة'],['🚢','سفينة'],
+        ['📱','هاتف جوال موبايل'],['💻','كمبيوتر حاسوب لابتوب'],['⌚','ساعة'],['📷','كاميرا تصوير'],['💡','مصباح فكرة'],['🔋','بطارية'],['🔒','قفل'],['🔑','مفتاح'],['📚','كتب كتاب'],['✏️','قلم'],['🔥','نار'],['⭐','نجمة'],['🌙','قمر'],['☀️','شمس'],['🌧️','مطر'],['🌈','قوس قزح'],['🎉','احتفال'],['✅','صح صحيح'],['❌','خطأ'],['⚠️','تحذير'],['💯','مئة كامل']
+    ];
+
+    function renderArabicEmojiSearch(query) {
+        const results = document.getElementById('emoji-arabic-results');
+        const picker = document.getElementById('chat-emoji-picker');
+        const recentGrid = document.getElementById('emoji-recent-grid');
+        if (!results || !picker || !recentGrid) return;
+        const q = (query || '').trim().toLocaleLowerCase('ar');
+        const hasArabic = /[\u0600-\u06FF]/.test(q);
+        if (!q) {
+            results.style.display = 'none';
+            applyEmojiCategory(currentEmojiCategory);
+            return;
+        }
+        recentGrid.style.display = 'none';
+        const newFaceGrid = document.getElementById('emoji-new-face-grid');
+        if (newFaceGrid) newFaceGrid.style.display = 'none';
+        const terms = q.split(/\s+/).filter(word => word.length > 1);
+        const matches = arabicEmojiIndex.filter(([, words]) => {
+            const normalizedWords = words.toLocaleLowerCase('en');
+            return normalizedWords.includes(q) || terms.some(word => normalizedWords.includes(word));
+        });
+        if (hasArabic || matches.length) {
+            picker.style.display = 'none';
+            results.style.display = 'grid';
+            results.replaceChildren();
+            if (!matches.length) {
+                const empty = document.createElement('div'); empty.className = 'emoji-search-empty';
+                empty.textContent = 'لا توجد نتائج لهذا البحث. جرّب كلمة مثل: قلب، ضحك، سيارة، قهوة.';
+                results.appendChild(empty);
+                return;
+            }
+            matches.forEach(([emoji, words]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'emoji-grid-item';
+                button.dataset.emoji = emoji;
+                button.textContent = emoji;
+                button.title = words;
+                button.setAttribute('aria-label', words);
+                button.addEventListener('click', () => addEmojiToInput(emoji));
+                results.appendChild(button);
+            });
+            return;
+        }
+        results.style.display = 'none';
+        picker.style.display = 'block';
+        if (typeof picker.selectTab === 'function') picker.selectTab('search');
+        if (typeof picker.searchEmoji === 'function') picker.searchEmoji(q);
+    }
+
+    function addEmojiToInput(emoji) {
+        if (emojiTargetMsgId !== null) { pickReactionEmoji(emoji); return; }
+        const input = document.getElementById('msg-input');
+        if (!input || !emoji) return;
+        const start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+        const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
+        input.setRangeText(emoji, start, end, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+
+        recentEmojis = recentEmojis.filter(item => item !== emoji);
+        recentEmojis.unshift(emoji);
+        recentEmojis = recentEmojis.slice(0, 18);
+        try { localStorage.setItem(recentEmojiStorageKey, JSON.stringify(recentEmojis)); } catch (_) {}
+        renderRecentEmojiGrid();
+    }
+
+    function insertSkinTone(baseEmoji, modifier) {
+        const clean = Array.from(String(baseEmoji || '').replace(/[🏻-🏿]/gu, ''));
+        if (!clean.length) return baseEmoji;
+        // Emoji modifiers belong immediately after the first pictographic person/hand.
+        // Remove only the immediately-following VS16 before inserting the modifier.
+        if (clean.length > 1 && clean[1] === '\uFE0F') clean.splice(1, 1);
+        clean.splice(1, 0, modifier);
+        return clean.join('');
+    }
+
+    function showEmojiTonePopover(baseEmoji, anchorRect) {
+        removeEmojiTonePopover();
+        const panel = document.getElementById('emoji-panel');
+        const panelRect = panel.getBoundingClientRect();
+        const popover = document.createElement('div');
+        popover.className = 'emoji-tone-popover';
+        popover.dataset.baseEmoji = baseEmoji;
+        popover.setAttribute('role', 'group');
+        popover.setAttribute('aria-label', 'اختيار لون البشرة');
+
+        const options = [{ emoji: baseEmoji, title: 'اللون الافتراضي' }];
+        const labels = ['فاتح', 'فاتح متوسط', 'متوسط', 'داكن متوسط', 'داكن'];
+        skinToneModifiers.forEach((modifier, index) => {
+            options.push({ emoji: insertSkinTone(baseEmoji, modifier), title: labels[index] });
+        });
+        options.forEach(option => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'emoji-tone-option';
+            button.textContent = option.emoji;
+            button.title = option.title;
+            button.setAttribute('aria-label', option.title);
+            button.addEventListener('click', event => {
+                // Selecting a tone inserts it and closes only the tone palette.
+                // Keep the main emoji picker open so the user can continue browsing.
+                event.preventDefault();
+                event.stopPropagation();
+                addEmojiToInput(option.emoji);
+                removeEmojiTonePopover();
+            });
+            popover.appendChild(button);
+        });
+
+        panel.appendChild(popover);
+        const popoverWidth = Math.min(250, panelRect.width - 16);
+        const left = Math.max(8, Math.min(
+            anchorRect.left + anchorRect.width / 2 - panelRect.left - popoverWidth / 2,
+            panelRect.width - popoverWidth - 8
+        ));
+        let top = anchorRect.top - panelRect.top - 50;
+        if (top < 48) top = anchorRect.bottom - panelRect.top + 7;
+        top = Math.max(46, Math.min(top, panelRect.height - 51));
+        popover.style.left = left + 'px';
+        popover.style.top = top + 'px';
+    }
+
+    function removeEmojiTonePopover() {
+        const existing = document.querySelector('#emoji-panel .emoji-tone-popover');
+        if (existing) existing.remove();
+    }
+
+    function setupEmojiLongPress() {
+        const panel = document.getElementById('emoji-panel');
+        const picker = document.getElementById('chat-emoji-picker');
+        const recentGrid = document.getElementById('emoji-recent-grid');
+        const arabicResults = document.getElementById('emoji-arabic-results');
+        const newFaceGrid = document.getElementById('emoji-new-face-grid');
+        if (!panel || !picker) return;
+
+        const modifierBaseRegex = /\p{Emoji_Modifier_Base}/u;
+
+        const findEmojiTarget = event => {
+            const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
+            for (const node of path) {
+                if (!node || node.nodeType !== 1) continue;
+                if (node.matches && node.matches('button[data-emoji]')) {
+                    return { emoji: node.dataset.emoji || node.textContent.trim(), anchor: node };
+                }
+                if (node.getAttribute) {
+                    const parts = (node.getAttribute('part') || '').split(/\s+/);
+                    if (parts.includes('emoji') && !parts.includes('variation')) {
+                        return { emoji: (node.textContent || '').trim(), anchor: node };
+                    }
+                }
+            }
+            const button = event.target && event.target.closest
+                ? event.target.closest('button[data-emoji]')
+                : null;
+            return button ? { emoji: button.dataset.emoji || button.textContent.trim(), anchor: button } : null;
+        };
+
+        const beginTouchTonePress = (event, baseEmoji, anchorElement) => {
+            // Mouse users open the skin-tone palette with right-click; touch users keep long-press.
+            if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+            if (!baseEmoji || !modifierBaseRegex.test(baseEmoji)) return;
+            clearTimeout(emojiLongPressTimer);
+            emojiLongPressTriggered = false;
+            emojiLongPressStart = { x: event.clientX, y: event.clientY };
+            const anchor = anchorElement.getBoundingClientRect();
+            emojiLongPressTimer = setTimeout(() => {
+                emojiLongPressTriggered = true;
+                ignoreNextEmojiClickUntil = Date.now() + 1200;
+                showEmojiTonePopover(baseEmoji, anchor);
+            }, 520);
+        };
+
+        picker.addEventListener('pointerdown', event => {
+            const target = findEmojiTarget(event);
+            if (target) beginTouchTonePress(event, target.emoji, target.anchor);
+        }, true);
+
+        [recentGrid, arabicResults, newFaceGrid].filter(Boolean).forEach(container => {
+            container.addEventListener('pointerdown', event => {
+                const target = findEmojiTarget(event);
+                if (target) beginTouchTonePress(event, target.emoji, target.anchor);
+            }, true);
+        });
+
+        panel.addEventListener('pointermove', event => {
+            if (!emojiLongPressStart) return;
+            const moved = Math.hypot(event.clientX - emojiLongPressStart.x, event.clientY - emojiLongPressStart.y);
+            if (moved > 12) {
+                clearTimeout(emojiLongPressTimer);
+                emojiLongPressStart = null;
+            }
+        }, true);
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(eventName => {
+            panel.addEventListener(eventName, () => {
+                clearTimeout(emojiLongPressTimer);
+                emojiLongPressStart = null;
+            }, true);
+        });
+
+        // Desktop: right-click on an emoji opens its tone palette.
+        // Right-clicking the same emoji again closes only that palette.
+        // Right-clicking a different emoji switches the palette to that emoji.
+        // Ctrl-click is also supported for trackpads that use it as a context-menu gesture.
+        const normalizeToneEmoji = emoji => String(emoji || '').replace(/[🏻-🏿]/gu, '');
+        panel.addEventListener('contextmenu', event => {
+            if (event.button !== 2 && !event.ctrlKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            const target = findEmojiTarget(event);
+            if (!target || !target.emoji || !modifierBaseRegex.test(target.emoji)) return;
+
+            const currentPopover = panel.querySelector('.emoji-tone-popover');
+            if (currentPopover && normalizeToneEmoji(currentPopover.dataset.baseEmoji) === normalizeToneEmoji(target.emoji)) {
+                // Same emoji: toggle the palette off without closing the main picker.
+                removeEmojiTonePopover();
+                return;
+            }
+
+            // No palette is open, or the user right-clicked a different emoji.
+            // showEmojiTonePopover replaces any existing palette in-place.
+            clearTimeout(emojiLongPressTimer);
+            emojiLongPressStart = null;
+            emojiLongPressTriggered = false;
+            ignoreNextEmojiClickUntil = 0;
+            showEmojiTonePopover(target.emoji, target.anchor.getBoundingClientRect());
+        }, true);
+
+        panel.addEventListener('click', event => {
+            if (emojiLongPressTriggered || Date.now() < ignoreNextEmojiClickUntil) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                emojiLongPressTriggered = false;
+                ignoreNextEmojiClickUntil = 0;
+            }
+        }, true);
+    }
+
+    const emojiNewFaceGrid = document.getElementById('emoji-new-face-grid');
+    if (emojiNewFaceGrid) {
+        emojiNewFaceGrid.addEventListener('click', event => {
+            const button = event.target.closest('button[data-emoji]');
+            if (button) addEmojiToInput(button.dataset.emoji);
+        });
+    }
+
+    const emojiArabicSearch = document.getElementById('emoji-arabic-search');
+    if (emojiArabicSearch) emojiArabicSearch.addEventListener('input', () => renderArabicEmojiSearch(emojiArabicSearch.value));
+
+    const unicodeEmojiPicker = document.getElementById('chat-emoji-picker');
+    if (unicodeEmojiPicker) {
+        // Register once; the event bubbles from the custom element after it is upgraded.
+        unicodeEmojiPicker.addEventListener('emoji-pick', event => {
+            if (emojiLongPressTriggered || Date.now() < ignoreNextEmojiClickUntil) {
+                emojiLongPressTriggered = false;
+                ignoreNextEmojiClickUntil = 0;
+                return;
+            }
+            const emoji = event.detail && event.detail.emoji;
+            if (emoji) addEmojiToInput(emoji);
+        });
+        customElements.whenDefined('unicode-emoji-picker').then(() => {
+            if (typeof unicodeEmojiPicker.setTranslation === 'function') {
+                unicodeEmojiPicker.setTranslation({
+                    'search': { emoji: '🔎', title: 'بحث', inputPlaceholder: 'ابحث باسم الإيموجي بالإنجليزية...' },
+                    'face-emotion': { emoji: '😀', title: 'الوجوه والمشاعر' },
+                    'food-drink': { emoji: '🍕', title: 'الطعام والشراب' },
+                    'animals-nature': { emoji: '🐻', title: 'الحيوانات والطبيعة' },
+                    'activities-events': { emoji: '⚽', title: 'الأنشطة والفعاليات' },
+                    'person-people': { emoji: '👋', title: 'الأشخاص والإيماءات' },
+                    'travel-places': { emoji: '🚗', title: 'السفر والأماكن' },
+                    'objects': { emoji: '💡', title: 'الأشياء والأدوات' },
+                    'symbols': { emoji: '🔣', title: 'الرموز' },
+                    'flags': { emoji: '🏳️', title: 'الأعلام' }
+                });
+            }
+            applyEmojiCategory(currentEmojiCategory);
+        }).catch(error => console.warn('Emoji picker setup failed:', error));
+        setupEmojiLongPress();
+    }
+
+    document.querySelectorAll('#emoji-category-tabs [data-category]').forEach(tab => {
+        tab.addEventListener('click', () => setEmojiCategory(tab.dataset.category));
+    });
+
+    function setupEmojiPanelDrag() {
+        const panel = document.getElementById('emoji-panel');
+        const toolbar = panel && panel.querySelector('.emoji-panel-toolbar');
+        if (!panel || !toolbar) return;
+        let drag = null;
+
+        toolbar.addEventListener('pointerdown', event => {
+            if (event.target.closest('.emoji-panel-action') || event.button !== 0) return;
+            const rect = panel.getBoundingClientRect();
+            const mobileLayout = window.innerWidth <= 600;
+            panel.style.top = rect.top + 'px';
+            panel.style.bottom = 'auto';
+            if (mobileLayout) {
+                panel.style.left = '8px';
+                panel.style.right = '8px';
+                panel.style.width = 'auto';
+            } else {
+                panel.style.left = rect.left + 'px';
+                panel.style.right = 'auto';
+                panel.style.width = rect.width + 'px';
+            }
+            drag = { pointerId: event.pointerId, mobile: mobileLayout, x: event.clientX - rect.left, y: event.clientY - rect.top };
+            toolbar.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+
+        toolbar.addEventListener('pointermove', event => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+            const top = Math.max(0, Math.min(event.clientY - drag.y, maxTop));
+            if (!drag.mobile) {
+                const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+                const left = Math.max(0, Math.min(event.clientX - drag.x, maxLeft));
+                panel.style.left = left + 'px';
+            }
+            panel.style.top = top + 'px';
+        });
+
+        const stopDrag = event => {
+            if (drag && event.pointerId === drag.pointerId) drag = null;
+        };
+        toolbar.addEventListener('pointerup', stopDrag);
+        toolbar.addEventListener('pointercancel', stopDrag);
+        window.addEventListener('resize', () => clampEmojiPanelToViewport());
+    }
+    setupEmojiPanelDrag();
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeEmojiPicker();
+    });
+
+    // ---------- نافذة الإيموجي: وضع التفاعل على الرسائل ----------
+    function updateEmojiTitle() {
+        const t = document.querySelector('#emoji-panel .emoji-panel-title');
+        if (t) t.textContent = emojiTargetMsgId !== null ? 'اختر تفاعلك على الرسالة' : 'اختيار الإيموجي';
+    }
+    function openEmojiPickerForReaction() {
+        const id = reactingToMsgId;
+        if (id == null) return;
+        document.getElementById('reaction-picker').style.display = 'none';
+        const panel = document.getElementById('emoji-panel');
+        emojiTargetMsgId = id;
+        updateEmojiTitle();
+        panel.style.display = 'flex';
+        panel.classList.remove('is-expanded');
+        updateEmojiExpandButton();
+        renderRecentEmojiGrid();
+        applyEmojiCategory(currentEmojiCategory);
+    }
+    function pickReactionEmoji(emoji) {
+        const id = emojiTargetMsgId;
+        closeEmojiPicker();
+        if (id !== null) sendReact(emoji, id);
+    }
+
+    // ---------- عنوان الصفحة / التمرير / الخروج ----------
+    function flashTitle(text) { document.title = text; }
+
+    function scrollToBottomManual() {
+        msgContainer.scrollTop = msgContainer.scrollHeight;
+        unreadCount = 0;
+        scrollBtn.style.display = 'none';
+        unreadBadge.style.display = 'none';
+        document.title = originalTitle;
+    }
+
+    logoutBtn.addEventListener('click', () => {
+        statusBadge.innerHTML = '🛑 خروج';
+        statusBadge.style.color = '#a98467';
+        logoutBtn.disabled = true;
+        joined = false;
+        socket.emit('leave_room', { username: myU, room: myR, reason: 'خروج عادي' });
+        setTimeout(() => location.reload(), 800);
+    });
+
+    window.addEventListener('offline', () => { statusBadge.innerHTML = '⚠️ انقطع النت'; statusBadge.style.color = '#e08a1e'; });
+    window.addEventListener('online', () => { statusBadge.innerHTML = '🟢 متصل'; statusBadge.style.color = '#2e9e6b'; });
+    socket.on('disconnect', () => { if (joined) { statusBadge.innerHTML = '⚠️ إعادة الاتصال...'; statusBadge.style.color = '#e08a1e'; } });
+    socket.on('connect', () => {
+        // إعادة الانضمام تلقائياً للغرفة بعد انقطاع الشبكة
+        if (joined && acc && myR) {
+            statusBadge.innerHTML = '🟢 متصل'; statusBadge.style.color = '#2e9e6b';
+            socket.emit('join', { username: acc.username, token: acc.token, room: myR, password: myRoomPass, device_id: myDeviceId });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#reaction-picker') && !e.target.closest('.add-reaction-btn')) {
+            document.getElementById('reaction-picker').style.display = 'none';
+        }
+        const keep = e.target.closest('#emoji-panel') || e.target.closest('#emoji-toggle') || e.target.closest('.rx-more');
+        if (!keep) closeEmojiPicker();
+    });
+
+    // ---------- شريط التفاعلات: الأخيرة أولاً + زر ＋ لكل الإيموجي ----------
+    function renderReactionBar() {
+        const p = document.getElementById('reaction-picker');
+        p.replaceChildren();
+        const list = [...recentReactions];
+        defaultReactions.forEach(e => { if (!list.includes(e)) list.push(e); });
+        list.slice(0, 7).forEach(e => {
+            const s = h('span', null, e);
+            s.addEventListener('click', ev => { ev.stopPropagation(); sendReact(e, reactingToMsgId); });
+            p.appendChild(s);
+        });
+        const more = h('span', 'rx-more', '+');
+        more.title = 'كل الإيموجي';
+        more.addEventListener('click', ev => { ev.stopPropagation(); openEmojiPickerForReaction(); });
+        p.appendChild(more);
+    }
+    function showReactPicker(id, e) {
+        reactingToMsgId = id;
+        renderReactionBar();
+        const picker = document.getElementById('reaction-picker');
+        picker.style.display = 'flex';
+        const w = picker.offsetWidth;
+        let left = e.clientX - w / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+        picker.style.left = left + 'px';
+        picker.style.top = Math.max(8, e.clientY - 62) + 'px';
+    }
+    function sendReact(emoji, id) {
+        const mid = id != null ? id : reactingToMsgId;
+        if (mid == null) return;
+        socket.emit('send_reaction', { msg_id: mid, emoji });
+        bumpRecentReaction(emoji);
+        document.getElementById('reaction-picker').style.display = 'none';
+    }
+
+    function adjustHeight(el) {
+        el.style.height = '40px';
+        el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+    function handleKey(e) {
+        if (e.key === 'Enter') {
+            const isMobile = /Mobi|Android|iPhone|iPad|Windows Phone/i.test(navigator.userAgent) || window.innerWidth <= 768;
+            if (isMobile) return;
+            if (!e.shiftKey) { e.preventDefault(); sendM(); }
+        }
+    }
+
+    // ---------- بصمة الجهاز ----------
+    function getAnasCookie(name) {
+        let v = '; ' + document.cookie;
+        let p = v.split('; ' + name + '=');
+        if (p.length === 2) return p.pop().split(';').shift();
+    }
+    function setAnasCookie(name, val) {
+        let d = new Date();
+        d.setTime(d.getTime() + (365 * 24 * 60 * 60 * 1000 * 10));
+        document.cookie = name + '=' + val + ';expires=' + d.toUTCString() + ';path=/';
+    }
+    let myDeviceId = localStorage.getItem('anas_chat_device_id') || getAnasCookie('anas_chat_device_id');
+    if (!myDeviceId) myDeviceId = 'device_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now();
+    localStorage.setItem('anas_chat_device_id', myDeviceId);
+    setAnasCookie('anas_chat_device_id', myDeviceId);
+
+    // =====================================================================
+    //  خلفية الملصقات المتحركة مع التمرير (تتكيّف مع PC / الموبايل)
+    // =====================================================================
+    const STICKER_BASE = '/static/stickers/';
+    const DECOR = { man: null, pool: [], built: 0, tileH: 700, device: '', width: 0, rects: [], ready: false };
+
+    function currentDevice() { return window.innerWidth >= 900 ? 'pc' : 'mobile'; }
+    function applyDevice() { const d = currentDevice(); document.body.dataset.device = d; return d; }
+    function mulberry(a) {
+        return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+    function fitSize(item, maxSide) {
+        const k = Math.min(maxSide / Math.max(item.w, item.h), 1.5);   // لا نكبّر أكثر من 1.5× حتى لا تتشوش الصورة
+        return { w: Math.round(item.w * k), h: Math.round(item.h * k) };
+    }
+    function loadDecor() {
+        fetch(STICKER_BASE + 'manifest.json').then(r => r.json()).then(m => {
+            DECOR.man = m;
+            const rnd = mulberry(1234);
+            const pool = [...m.couples, ...m.solos];
+            for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+            DECOR.pool = pool; DECOR.ready = true;
+            resetDecor();
+        }).catch(() => {});
+    }
+    function resetDecor() {
+        decorLayer.replaceChildren();
+        DECOR.built = 0; DECOR.rects = [];
+        DECOR.device = applyDevice();
+        DECOR.width = decorLayer.clientWidth;
+        DECOR.tileH = Math.round(Math.max(560, Math.min(900, window.innerHeight * 0.9)));
+        ensureDecor();
+    }
+    function ensureDecor() {
+        if (!DECOR.ready) return;
+        const W = decorLayer.clientWidth;
+        if (!W) return;
+        if (currentDevice() !== DECOR.device || Math.abs(W - DECOR.width) > 100) { resetDecor(); return; }
+        const need = scrollContent.scrollHeight + DECOR.tileH;
+        let guard = 0;
+        while (DECOR.built * DECOR.tileH < need && guard++ < 80) buildDecorTile(DECOR.built++);
+    }
+    function buildDecorTile(k) {
+        const man = DECOR.man, pc = DECOR.device === 'pc', H = DECOR.tileH, W = DECOR.width, top = k * H;
+        const rnd = mulberry(k * 9973 + 17);
+        DECOR.rects = DECOR.rects.filter(o => o.y + o.h > top - 320);
+        const margin = pc ? Math.max(0, (W - 840) / 2) : 0;       // الهوامش الجانبية على الشاشات الكبيرة
+        const frag = document.createDocumentFragment();
+
+        const place = (w, hh) => {
+            for (let t = 0; t < 16; t++) {
+                let x;
+                if (pc && margin > w + 28 && rnd() < 0.65) x = rnd() < 0.5 ? 10 + rnd() * (margin - w - 20) : W - margin + 10 + rnd() * (margin - w - 20);
+                else x = rnd() * Math.max(1, W - w);
+                const y = top + rnd() * Math.max(1, H - hh * 0.7);
+                const r = { x, y, w, h: hh };
+                if (!DECOR.rects.some(o => r.x < o.x + o.w + 10 && r.x + r.w + 10 > o.x && r.y < o.y + o.h + 10 && r.y + r.h + 10 > o.y)) { DECOR.rects.push(r); return r; }
+            }
+            return null;
+        };
+
+        // ملصقات عادية
+        const count = pc ? 8 : 4;
+        for (let i = 0; i < count; i++) {
+            const item = DECOR.pool[(k * count + i) % DECOR.pool.length];
+            const target = pc ? 135 + rnd() * 75 : 96 + rnd() * 58;
+            const s = fitSize(item, target);
+            const r = place(s.w, s.h);
+            if (!r) continue;
+            const img = new Image();
+            img.src = STICKER_BASE + item.file; img.alt = ''; img.draggable = false; img.loading = 'lazy'; img.decoding = 'async';
+            img.className = 'stk';
+            img.style.cssText = `left:${r.x.toFixed(0)}px;top:${r.y.toFixed(0)}px;width:${s.w}px;height:auto;rotate:${(rnd() * 14 - 7).toFixed(1)}deg;`;
+            frag.appendChild(img);
+        }
+        // زوج الدبّين: عند اللمس يقتربان ويتبادلان القبلة
+        if (k % (pc ? 2 : 3) === 1) {
+            const pr = man.pairs[(k % 2) ? 'A' : 'B'];
+            const target = pc ? 120 + rnd() * 25 : 84 + rnd() * 14;
+            const sb = fitSize(pr.brown, target), sw = fitSize(pr.white, target);
+            const gap = pc ? 30 : 18;
+            const tw = sb.w + sw.w + gap, th = Math.max(sb.h, sw.h);
+            const r = place(tw, th);
+            if (r) {
+                const g = h('div', 'stk-pair');
+                g.style.cssText = `direction:ltr;left:${r.x.toFixed(0)}px;top:${r.y.toFixed(0)}px;gap:${gap}px;--dx:${(gap / 2 + Math.min(sb.w, sw.w) * 0.14).toFixed(0)}px;`;
+                [['l', pr.brown, sb], ['r', pr.white, sw]].forEach(([cls, it, sz]) => {
+                    const im = new Image();
+                    im.src = STICKER_BASE + it.file; im.alt = ''; im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
+                    im.className = cls; im.style.width = sz.w + 'px'; im.style.height = 'auto';
+                    g.appendChild(im);
+                });
+                frag.appendChild(g);
+            }
+        }
+        // قلوب صغيرة
+        const hearts = pc ? 3 : 2;
+        for (let i = 0; i < hearts; i++) {
+            const item = man.hearts[Math.floor(rnd() * man.hearts.length)];
+            const s = fitSize(item, pc ? 34 + rnd() * 22 : 26 + rnd() * 18);
+            const r = place(s.w, s.h);
+            if (!r) continue;
+            const img = new Image();
+            img.src = STICKER_BASE + item.file; img.alt = ''; img.draggable = false; img.loading = 'lazy';
+            img.className = 'stk stk-heart';
+            img.style.cssText = `left:${r.x.toFixed(0)}px;top:${r.y.toFixed(0)}px;width:${s.w}px;height:auto;rotate:${(rnd() * 30 - 15).toFixed(0)}deg;`;
+            frag.appendChild(img);
+        }
+        decorLayer.appendChild(frag);
+    }
+    function burstHearts(x, y) {
+        const set = ['💗', '💖', '💕', '❤️', '💞'];
+        for (let i = 0; i < 6; i++) {
+            const s = h('span', 'float-heart', set[Math.floor(Math.random() * set.length)]);
+            s.style.left = (x + (Math.random() * 60 - 30)) + 'px';
+            s.style.top = (y + (Math.random() * 24 - 12)) + 'px';
+            s.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+            s.addEventListener('animationend', () => s.remove());
+            decorLayer.appendChild(s);
+        }
+    }
+    decorLayer.addEventListener('click', e => {
+        const pair = e.target.closest('.stk-pair');
+        if (pair) {
+            if (!pair.classList.contains('kiss')) {
+                pair.classList.add('kiss');
+                burstHearts(pair.offsetLeft + pair.offsetWidth / 2, pair.offsetTop + pair.offsetHeight * 0.3);
+                setTimeout(() => pair.classList.remove('kiss'), 2400);
+            }
+            return;
+        }
+        const s = e.target.closest('.stk');
+        if (s && !s.classList.contains('stk-heart')) {
+            s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');
+            burstHearts(s.offsetLeft + s.offsetWidth / 2, s.offsetTop + s.offsetHeight * 0.3);
+        }
+    });
+    let decorResizeTimer = null;
+    window.addEventListener('resize', () => { clearTimeout(decorResizeTimer); decorResizeTimer = setTimeout(() => { applyDevice(); ensureDecor(); }, 250); });
+    if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(ensureDecor)).observe(scrollContent);
+    applyDevice();
+    loadDecor();
+
+    // =====================================================================
+    //  الحسابات والغرف
+    // =====================================================================
+    const $ = id => document.getElementById(id);
+    let regGender = null;
+
+    function showScreen(id) {
+        ['site-lock-screen', 'auth-screen', 'rooms-screen'].forEach(s => { $(s).style.display = (s === id) ? 'flex' : 'none'; });
+    }
+    function setAcc(data) {
+        acc = { username: data.username, gender: data.gender, token: data.token };
+        localStorage.setItem('anas_acc_v8', JSON.stringify(acc));
+    }
+    function clearAcc() { acc = null; localStorage.removeItem('anas_acc_v8'); }
+    function showAuth() { showScreen('auth-screen'); }
+    function showRooms() {
+        $('me-name').textContent = acc.username;
+        $('me-avatar').src = avatarUrl(acc.gender);
+        const last = localStorage.getItem('anas_last_room_v8');
+        if (last && !$('r').value) $('r').value = last;
+        showScreen('rooms-screen');
+    }
+    function showAuthTab(which) {
+        const login = which === 'login';
+        $('form-login').style.display = login ? 'block' : 'none';
+        $('form-reg').style.display = login ? 'none' : 'block';
+        $('tab-login').classList.toggle('active', login);
+        $('tab-reg').classList.toggle('active', !login);
+    }
+    function selectGender(g) {
+        regGender = g;
+        $('g-male').classList.toggle('sel', g === 'male');
+        $('g-female').classList.toggle('sel', g === 'female');
+    }
+    function proceedAfterUnlock() {
+        if (!acc) { showAuth(); return; }
+        api('/api/me', { username: acc.username, token: acc.token }).then(res => {
+            if (res.ok) { acc.gender = res.data.gender; setAcc(res.data); showRooms(); }
+            else if (res.status === 401) { clearAcc(); showAuth(); }
+            else showRooms();
+        });
+    }
+    function unlockSite() {
+        const pass = $('global-site-pass').value;
+        api('/api/check_global_pass', { password: pass }).then(res => {
+            if (res.ok) { sessionStorage.setItem('anas_site_unlocked', 'true'); proceedAfterUnlock(); }
+            else toast('كلمة سر الموقع غير صحيحة! ❌');
+        });
+    }
+    async function doLogin() {
+        const u = $('l-u').value.trim(), p = $('l-p').value;
+        if (!u || !p) return toast('أدخل اسم الحساب وكلمة السر');
+        $('l-btn').disabled = true;
+        const res = await api('/api/login', { username: u, password: p, device_id: myDeviceId });
+        $('l-btn').disabled = false;
+        if (res.ok && res.data.status === 'success') { setAcc(res.data); $('l-p').value = ''; showRooms(); }
+        else toast(res.data.msg || 'تعذّر تسجيل الدخول');
+    }
+    async function doRegister() {
+        const u = $('r-u').value.trim(), p = $('r-p').value, p2 = $('r-p2').value;
+        if (u.length < 3) return toast('اسم الحساب 3 أحرف على الأقل');
+        if (p.length < 4) return toast('كلمة السر 4 أحرف على الأقل');
+        if (p !== p2) return toast('كلمتا السر غير متطابقتين');
+        if (!regGender) return toast('اختر الجنس (ذكر / أنثى)');
+        $('r-btn').disabled = true;
+        const res = await api('/api/register', { username: u, password: p, gender: regGender, device_id: myDeviceId });
+        $('r-btn').disabled = false;
+        if (res.ok && res.data.status === 'success') { setAcc(res.data); $('r-p').value = $('r-p2').value = ''; toast('تم إنشاء حسابك 🎉'); showRooms(); }
+        else toast(res.data.msg || 'تعذّر إنشاء الحساب');
+    }
+    function accountLogout() { clearAcc(); showAuth(); showAuthTab('login'); }
+
+    function createR() {
+        if (!acc) return showAuth();
+        api('/create_room', { name: $('n-n').value, password: $('n-p').value, username: acc.username, token: acc.token })
+            .then(res => { toast(res.data.msg || 'تعذّر الإنشاء'); if (res.ok && (res.data.msg || '').includes('✅')) { $('r').value = $('n-n').value.trim(); $('p').value = $('n-p').value; } });
+    }
+    function joinR() {
+        if (!acc) return showAuth();
+        const room = $('r').value.trim();
+        if (!room) return toast('اكتب اسم الغرفة');
+        myU = acc.username; myGender = acc.gender; myR = room; myRoomPass = $('p').value;
+        socket.emit('join', { username: acc.username, token: acc.token, room, password: myRoomPass, device_id: myDeviceId });
+    }
+
+    socket.on('join_status', s => {
+        if (s === 'success') {
+            joined = true;
+            localStorage.setItem('anas_last_room_v8', myR);
+            ['site-lock-screen', 'auth-screen', 'rooms-screen'].forEach(id => $(id).style.display = 'none');
+            $('chat-app').style.display = 'flex';
+            $('chat-bar').style.display = 'flex';
+            resetDecor();
+        } else if (s === 'banned') {
+            showBanScreen();
+        } else if (s === 'auth') {
+            joined = false; clearAcc(); showAuth(); toast('انتهت صلاحية الحساب، سجّل الدخول من جديد');
+        } else {
+            toast('فشل الدخول! تأكد من اسم الغرفة وكلمة سرها');
+        }
+    });
+    socket.on('kick_banned', () => showBanScreen());
+    socket.on('account_deleted', () => { joined = false; clearAcc(); alert('تم حذف حسابك من قبل الإدارة.'); location.reload(); });
+    function showBanScreen() {
+        document.body.innerHTML = "<div style='display:flex; height:100vh; justify-content:center; align-items:center; background:#fde3c4; color:#d9534f; font-size:22px; font-weight:bold; text-align:center; padding:20px;'>عذراً، أنت محظور نهائياً من دخول المحادثة.</div>";
+    }
+
+    if (sessionStorage.getItem('anas_site_unlocked') === 'true') proceedAfterUnlock();
+
+    // =====================================================================
+    //  أحداث الغرفة
+    // =====================================================================
+    socket.on('update_users', d => {
+        $('o-c').innerText = '🟢 ' + d.users.length;
+        let names = d.users.map(u => u.name || u).join('، ');
+        if (names === '') names = '--';
+        $('online-users-names').innerText = 'المتواجدون: ' + names;
+        $('online-users-names').title = names;
+        flashTitle('دخول شخص');
+        setTimeout(() => { if (isScrolledUp) flashTitle(`+${unreadCount} رسالة جديدة`); else document.title = originalTitle; }, 3000);
+    });
+
+    socket.on('offline_history_update', data => {
+        const container = $('last-seen-user');
+        const users = Object.keys(data);
+        if (users.length === 0) {
+            container.textContent = 'سجل المغادرين: لا يوجد أحد خارج الغرفة حالياً';
+        } else {
+            let html = '<div style="font-weight:bold; margin-bottom:4px; color:var(--ink);">أشخاص خارج الغرفة:</div>';
+            users.forEach(u => {
+                const info = data[u];
+                html += `<div style="margin-bottom:3px; padding-right:8px;">- 👤 <b style="color:var(--accent-d);">${esc(u)}</b> | خروج: ${esc(info.time)} | السبب: ${esc(info.reason)}</div>`;
+            });
+            container.innerHTML = html;
+            flashTitle('خروج شخص');
+            setTimeout(() => { if (isScrolledUp) flashTitle(`+${unreadCount} رسالة جديدة`); else document.title = originalTitle; }, 3000);
+        }
+    });
+
+    // ---------- التفاعلات ----------
+    function renderReactions(container, rx, id) {
+        if (!container) return;
+        container.replaceChildren();
+        let obj = rx;
+        if (typeof rx === 'string') { try { obj = JSON.parse(rx || '{}'); } catch (_) { obj = {}; } }
+        Object.keys(obj || {}).forEach(em => {
+            const users = obj[em] || [];
+            const b = h('span', 'rx-badge' + (users.includes(myU) ? ' my-react' : ''), `${em} ${users.length}`);
+            b.title = users.join('، ');
+            b.addEventListener('click', ev => { ev.stopPropagation(); sendReact(em, id); });
+            container.appendChild(b);
+        });
+    }
+    socket.on('update_reaction', d => renderReactions($('rx-container-' + d.msg_id), d.reactions, d.msg_id));
+
+    function jumpToMessage(targetId) {
+        const li = $('m-' + targetId);
+        if (li) {
+            li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const b = li.querySelector('.bubble');
+            if (b) { b.classList.add('highlight-flash'); setTimeout(() => b.classList.remove('highlight-flash'), 1500); }
+        } else { toast('الرسالة الأصلية محذوفة أو لم تعد موجودة'); }
+    }
+
+    // ---------- علامات الوصول والمشاهدة ----------
+    const TICK_ONE = '<svg viewBox="0 0 18 12"><path d="M1.5 6.4l3.4 3.3L11.6 2.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const TICK_TWO = '<svg viewBox="0 0 18 12"><path d="M1.2 6.4l3.4 3.3L11.2 2.3M6.4 8.6l1.1 1.1 7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    function setTicks(id, status, readers) {
+        const t = $('tk-' + id);
+        if (!t) return;
+        t.className = 'ticks' + (status === 'read' ? ' read' : '');
+        t.innerHTML = status === 'sent' ? TICK_ONE : TICK_TWO;
+        t.title = status === 'read' ? ('شاهدها: ' + (readers || []).join('، ')) : status === 'delivered' ? 'وصلت ولم تُقرأ بعد' : 'أُرسلت (لم يستلمها أحد بعد)';
+    }
+    socket.on('status_update', list => list.forEach(u => setTicks(u.id, u.status, u.readers)));
+
+    const pendingDelivered = new Set(), pendingRead = new Set(), ackedRead = new Set(), visibleIds = new Set();
+    let ackTimer = null;
+    function scheduleAckFlush() { if (!ackTimer) ackTimer = setTimeout(flushAcks, 350); }
+    function flushAcks() {
+        ackTimer = null;
+        const del = [...pendingDelivered], rd = [...pendingRead];
+        pendingDelivered.clear(); pendingRead.clear();
+        for (let i = 0; i < del.length; i += 250) socket.emit('ack_delivered', { ids: del.slice(i, i + 250) });
+        for (let i = 0; i < rd.length; i += 250) socket.emit('ack_read', { ids: rd.slice(i, i + 250) });
+    }
+    const readObserver = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+        entries.forEach(en => {
+            const li = en.target.closest('li'); if (!li) return;
+            if (en.isIntersecting) visibleIds.add(li.dataset.id); else visibleIds.delete(li.dataset.id);
+        });
+        flushVisibleReads();
+    }, { root: msgContainer, threshold: 0.3 }) : null;
+    function flushVisibleReads() {
+        if (document.visibilityState !== 'visible') return;
+        visibleIds.forEach(id => {
+            if (ackedRead.has(id)) return;
+            ackedRead.add(id); pendingRead.add(id);
+            const b = document.querySelector('#m-' + CSS.escape(id) + ' .bubble');
+            if (b && readObserver) readObserver.unobserve(b);
+        });
+        if (pendingRead.size) scheduleAckFlush();
+    }
+    document.addEventListener('visibilitychange', () => {
+        flushVisibleReads();
+        if (document.visibilityState === 'visible' && !isScrolledUp) { unreadCount = 0; document.title = originalTitle; }
+    });
+    function registerForAck(d) {
+        if (!d || d.username === myU || d.username === SYSTEM_NAME || !/^\d+$/.test(String(d.id))) return;
+        if ((d.readers || []).includes(myU)) return;
+        pendingDelivered.add(d.id);
+        const b = document.querySelector('#m-' + CSS.escape(String(d.id)) + ' .bubble');
+        if (b && readObserver) readObserver.observe(b);
+        scheduleAckFlush();
+    }
+
+    // ---------- بناء الرسائل ----------
+    function buildReplyBox(rObj) {
+        const isDeleted = rObj.deleted || rObj.text === 'رسالة محذوفة';
+        const box = h('div', 'reply-box');
+        const rt = h('div', 'rt');
+        rt.appendChild(h('strong', null, rObj.user || ''));
+        rt.appendChild(document.createElement('br'));
+        const sp = h('span');
+        sp.style.fontSize = '11px';
+        if (isDeleted) { sp.className = 'gone'; sp.textContent = '🚫 رسالة محذوفة'; }
+        else {
+            let t = '';
+            if (rObj.file) t += rObj.file_type === 'image' ? '📷 صورة ' : rObj.file_type === 'video' ? '🎥 فيديو ' : rObj.file_type === 'audio' ? '🎵 بصمة صوتية ' : '📄 ملف ';
+            if (rObj.text) t += String(rObj.text).replace(/\n/g, ' ');
+            sp.textContent = t;
+        }
+        rt.appendChild(sp);
+        if (!isDeleted && rObj.orig_deleted) rt.appendChild(h('span', 'note', '🗑️ حُذفت الرسالة الأصلية'));
+        box.appendChild(rt);
+        if (!isDeleted && rObj.file && rObj.file_type === 'image') { const im = h('img'); im.src = rObj.file; im.alt = ''; box.appendChild(im); }
+        if (!isDeleted && !rObj.orig_deleted && rObj.id) box.addEventListener('click', ev => { ev.stopPropagation(); jumpToMessage(rObj.id); });
+        else box.style.cursor = 'default';
+        return box;
+    }
+
+    function createMessageNode(d) {
+        if (d.username === SYSTEM_NAME) {
+            const sys = h('li', 'sys-msg');
+            sys.appendChild(document.createTextNode(d.msg + ' '));
+            const tm = h('span', null, d.time || ''); tm.style.cssText = 'font-size:10px; margin-right:6px; opacity:.8;';
+            sys.appendChild(tm);
+            return sys;
+        }
+        const mine = d.username === myU;
+        const idn = parseInt(d.id, 10) || 0;
+        const li = h('li', 'msg-row ' + (mine ? 'mine' : 'other'));
+        li.id = 'm-' + d.id; li.dataset.id = d.id;
+        const peek = mine && idn % 2 === 0;
+        if (peek) li.classList.add('has-peek');
+        if (!mine && idn % 3 === 0) li.classList.add('has-spark');
+
+        if (!mine) { const av = h('img', 'avatar'); av.src = avatarUrl(d.gender); av.alt = ''; li.appendChild(av); }
+
+        const b = h('div', 'bubble');
+        li.appendChild(b);
+        if (mine) {
+            if (peek) { const pk = h('img', 'peek'); pk.src = STICKER_BASE + (d.gender === 'female' ? 'peek_girl.webp' : 'peek_boy.webp'); pk.alt = ''; b.appendChild(pk); }
+            else b.appendChild(h('span', 'hrt', '♥'));
+        } else if (idn % 3 === 0) b.appendChild(h('span', 'spk', '✦'));
+
+        if (d.reply_to) {
+            try { b.appendChild(buildReplyBox(JSON.parse(d.reply_to))); }
+            catch (_) { b.appendChild(h('div', 'reply-box', 'رد على رسالة')); }
+        }
+        if (!mine) b.appendChild(h('div', 'who', d.username));
+
+        if (d.file) {
+            if (d.file_type === 'audio') { const a = h('audio', 'media'); a.controls = true; a.src = d.file; b.appendChild(a); }
+            else if (d.file_type === 'image') {
+                const im = h('img', 'media'); im.src = d.file; im.alt = ''; im.loading = 'lazy';
+                im.addEventListener('load', () => { if (!isScrolledUp) msgContainer.scrollTop = msgContainer.scrollHeight; });
+                b.appendChild(im);
+            }
+            else if (d.file_type === 'video') { const v = h('video', 'media'); v.controls = true; v.preload = 'metadata'; v.src = d.file; b.appendChild(v); }
+            else {
+                const filenameOnly = d.file.substring(d.file.lastIndexOf('/') + 1);
+                let origName = filenameOnly.includes('_') ? filenameOnly.substring(filenameOnly.indexOf('_', filenameOnly.indexOf('_') + 1) + 1) : filenameOnly;
+                if (!origName) origName = d.file;
+                const a = h('a', 'file-link'); a.href = d.file; a.target = '_blank';
+                a.appendChild(h('span', null, '📄')).style.fontSize = '24px';
+                const nm = h('span', null, origName); nm.style.cssText = 'font-size:14px; direction:ltr; text-align:right;';
+                a.appendChild(nm); b.appendChild(a);
+            }
+        }
+        if (d.msg) { const t = h('div', 'text'); t.dir = 'auto'; t.innerHTML = esc(d.msg).replace(/\n/g, '<br>'); b.appendChild(t); }
+
+        const meta = h('div', 'meta');
+        if (mine) { const del = h('span', 'del-icon', '🗑️'); del.title = 'حذف'; del.addEventListener('click', ev => { ev.stopPropagation(); deleteM(d.id); }); meta.appendChild(del); }
+        meta.appendChild(h('span', 'time', d.time || ''));
+        if (mine) { const tk = h('span', 'ticks'); tk.id = 'tk-' + d.id; meta.appendChild(tk); }
+        b.appendChild(meta);
+
+        const rxw = h('div', 'reactions-wrapper'); rxw.id = 'rx-container-' + d.id;
+        renderReactions(rxw, d.reactions, d.id);
+        b.appendChild(rxw);
+
+        const addBtn = h('span', 'add-reaction-btn', '➕'); addBtn.title = 'تفاعل';
+        addBtn.addEventListener('click', ev => { ev.stopPropagation(); showReactPicker(d.id, ev); });
+        b.appendChild(addBtn);
+
+        b.addEventListener('click', ev => {
+            if (ev.target.closest('.del-icon, .rx-badge, .add-reaction-btn, .reply-box, a, audio, video')) return;
+            setReplyFor(d);
+        });
+        if (mine) setTimeout(() => setTicks(d.id, d.status || 'sent', d.readers), 0);
+        return li;
+    }
+
+    function afterAppend() { requestAnimationFrame(ensureDecor); }
+
+    socket.on('message', d => {
+        msgList.appendChild(createMessageNode(d));
+        if (d.username !== SYSTEM_NAME) setTimeout(() => registerForAck(d), 0);
+        if (d.username === myU) {
+            if (!isScrolledUp) msgContainer.scrollTop = msgContainer.scrollHeight;
+        } else if (d.username !== SYSTEM_NAME) {
+            if (!isScrolledUp && !document.hidden) {
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+            } else {
+                unreadCount++;
+                if (isScrolledUp) { scrollBtn.style.display = 'flex'; unreadBadge.style.display = 'flex'; unreadBadge.innerText = unreadCount; }
+                flashTitle(`+${unreadCount} رسالة جديدة`);
+            }
+        }
+        afterAppend();
+    });
+
+    socket.on('load_history', msgs => renderHistoryList(msgs, false));
+    socket.on('reload_history_chunk', msgs => renderHistoryList(msgs, true));
+
+    function renderHistoryList(msgs, keepScroll) {
+        const prevTop = msgContainer.scrollTop;
+        const stay = keepScroll && isScrolledUp;
+        msgContainer.style.opacity = '0';
+        msgList.replaceChildren();
+        visibleIds.clear();
+
+        const btnLi = h('li'); btnLi.id = 'load-more-wrapper'; btnLi.style.cssText = 'list-style:none; text-align:center; pointer-events:none;';
+        const btn = h('button', null, 'تحميل الرسائل السابقة ⬆️'); btn.id = 'load-more-btn'; btn.style.display = 'none';
+        btn.addEventListener('click', loadMore);
+        btnLi.appendChild(btn); msgList.appendChild(btnLi);
+
+        if (msgs.length > 0) { oldestMsgId = msgs[0].id; btn.style.display = 'inline-block'; }
+
+        const frag = document.createDocumentFragment();
+        msgs.forEach(d => frag.appendChild(createMessageNode(d)));
+        msgList.appendChild(frag);
+        msgs.forEach(registerForAck);
+
+        msgContainer.style.scrollBehavior = 'auto';
+        msgContainer.scrollTop = stay ? prevTop : msgContainer.scrollHeight;
+        requestAnimationFrame(() => {
+            msgContainer.scrollTop = stay ? prevTop : msgContainer.scrollHeight;
+            msgContainer.style.scrollBehavior = '';
+            msgContainer.style.transition = 'opacity .2s ease-in';
+            msgContainer.style.opacity = '1';
+            ensureDecor();
+        });
+    }
+
+    function loadMore() {
+        if (!oldestMsgId) return;
+        const btn = $('load-more-btn');
+        btn.innerText = 'جاري التحميل... ⏳'; btn.disabled = true;
+        socket.emit('request_more_messages', { room: myR, oldest_id: oldestMsgId });
+    }
+    socket.on('receive_more_messages', msgs => {
+        const btn = $('load-more-btn');
+        if (msgs.length === 0) {
+            btn.innerText = 'لا توجد رسائل أقدم 🚫';
+            setTimeout(() => { const w = $('load-more-wrapper'); if (w) w.style.display = 'none'; }, 2000);
+            return;
+        }
+        btn.innerText = 'تحميل الرسائل السابقة ⬆️'; btn.disabled = false;
+        const oldScrollHeight = msgContainer.scrollHeight;
+        const frag = document.createDocumentFragment();
+        msgs.reverse().forEach(d => frag.appendChild(createMessageNode(d)));
+        msgList.insertBefore(frag, $('load-more-wrapper').nextSibling);
+        oldestMsgId = msgs[0].id;
+        msgs.forEach(registerForAck);
+        msgContainer.style.scrollBehavior = 'auto';
+        msgContainer.scrollTop = msgContainer.scrollHeight - oldScrollHeight;
+        msgContainer.style.scrollBehavior = '';
+        afterAppend();
+    });
+
+    socket.on('message_deleted', d => {
+        const m = $('m-' + d.id);
+        if (m) m.remove();
+        // الرد المعلّق يبقى كما هو عند من يكتب الرد، حتى لو حذف المرسل رسالته
+        if (replyTo && String(replyTo.id) === String(d.id)) { replyTo.orig_deleted = true; showReplyPreview(); }
+    });
+
+    // ---------- الرد على رسالة (معلّق إلى أن يُرسل) ----------
+    function setReplyFor(d) {
+        replyTo = { id: d.id, user: d.username, text: d.msg ? String(d.msg).substring(0, 100) : '', file: d.file || null, file_type: d.file_type || null, orig_deleted: false };
+        showReplyPreview();
+        $('msg-input').focus();
+    }
+    function showReplyPreview() {
+        const box = $('reply-preview'), txt = $('reply-text');
+        if (!replyTo) { box.style.display = 'none'; txt.replaceChildren(); return; }
+        box.style.display = 'flex';
+        txt.replaceChildren();
+        const col = h('div'); col.style.cssText = 'flex:1; overflow:hidden;';
+        const nm = h('strong', null, replyTo.user); nm.style.cssText = 'color:var(--accent-d); font-size:14px;';
+        col.appendChild(nm); col.appendChild(document.createElement('br'));
+        let body = '';
+        if (replyTo.file) body += replyTo.file_type === 'image' ? '📷 صورة ' : replyTo.file_type === 'video' ? '🎥 فيديو ' : replyTo.file_type === 'audio' ? '🎵 بصمة صوتية ' : '📄 ملف ';
+        if (replyTo.text) body += (replyTo.text.length > 40 ? replyTo.text.substring(0, 40) + '...' : replyTo.text).replace(/\n/g, ' ');
+        const sp = h('span', null, body); sp.style.color = 'var(--ink)';
+        col.appendChild(sp);
+        if (replyTo.orig_deleted) {
+            const note = h('div', null, '🗑️ حذف المرسل رسالته الأصلية — ردّك ما زال محفوظاً ويمكنك إرساله');
+            note.style.cssText = 'font-size:11px; color:#d9534f; margin-top:2px;';
+            col.appendChild(note);
+        }
+        txt.appendChild(col);
+        if (replyTo.file && replyTo.file_type === 'image') {
+            const im = h('img'); im.src = replyTo.file; im.alt = '';
+            im.style.cssText = 'height:46px; width:46px; object-fit:cover; border-radius:8px; margin-right:10px;';
+            txt.appendChild(im);
+        }
+    }
+    function cancelReply() { replyTo = null; showReplyPreview(); }
+    function replyPayload() {
+        if (!replyTo) return null;
+        const o = { id: replyTo.id, user: replyTo.user, text: replyTo.text, file: replyTo.file, file_type: replyTo.file_type };
+        if (replyTo.orig_deleted) o.orig_deleted = true;
+        return JSON.stringify(o);
+    }
+
+    // ---------- الإرسال ----------
+    function sendM() {
+        const inp = $('msg-input');
+        if (!inp.value.trim()) return;
+        socket.emit('message', { username: myU, room: myR, msg: inp.value, reply_to: replyPayload() });
+        inp.value = ''; inp.style.height = '40px';
+        cancelReply(); inp.focus(); closeEmojiPicker();
+    }
+    function sendHeart() {
+        socket.emit('message', { username: myU, room: myR, msg: '❤️', reply_to: replyPayload() });
+        cancelReply();
+    }
+    function deleteM(id) {
+        if (confirm("هل تريد حذف رسالتك؟ ستبقى رسالة الرد موجودة ويظهر فوقها 'رسالة محذوفة'.")) socket.emit('delete_message', { id });
+    }
+
+    function compressImage(file) {
+        return new Promise((resolve) => {
+            const imgUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.src = imgUrl;
+            img.onload = function () {
+                URL.revokeObjectURL(imgUrl);
+                const canvas = document.createElement('canvas');
+                let width = img.width, height = img.height;
+                const MAX = 1200;
+                if (width > height) { if (width > MAX) { height *= MAX / width; width = MAX; } }
+                else { if (height > MAX) { width *= MAX / height; height = MAX; } }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, width, height);
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(new File([blob], file.name.replace(/\.[^/.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+                    else resolve(file);
+                }, 'image/jpeg', 0.6);
+            };
+            img.onerror = () => resolve(file);
+        });
+    }
+
+    function uploadFileWithProgress(file, safeName, index, totalFiles) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const formData = new FormData();
+            formData.append('chunk', file);
+            formData.append('filename', safeName);
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const loadedMB = (e.loaded / (1024 * 1024)).toFixed(2);
+                    const totalMB = (e.total / (1024 * 1024)).toFixed(2);
+                    const remainingMB = ((e.total - e.loaded) / (1024 * 1024)).toFixed(2);
+                    const percentage = Math.round((e.loaded / e.total) * 100);
+                    $('upload-indicator').innerText = `جاري رفع (${index + 1}/${totalFiles}): [${percentage}%] | المرفوع: ${loadedMB}MB من ${totalMB}MB | المتبقي: ${remainingMB}MB`;
+                }
+            });
+            xhr.onreadystatechange = () => {
+                if (xhr.readyState === XMLHttpRequest.DONE) {
+                    if (xhr.status === 200) resolve(); else reject(new Error('فشل الرفع'));
+                }
+            };
+            xhr.open('POST', '/upload_chunk', true);
+            xhr.send(formData);
+        });
+    }
+
+    async function upF(input) {
+        const files = input.files;
+        if (!files || files.length === 0) return;
+        const indicator = $('upload-indicator');
+        indicator.style.display = 'block';
+        indicator.innerText = `جاري التحضير لرفع ${files.length} ملف... ⏳`;
+        const originalReply = replyPayload();
+
+        for (let i = 0; i < files.length; i++) {
+            let file = files[i];
+            if (file.type.startsWith('image/') && file.type !== 'image/gif') {
+                indicator.innerText = `جاري معالجة الصورة (${i + 1}/${files.length})... ⚙️`;
+                await new Promise(r => setTimeout(r, 20));
+                file = await compressImage(file);
+            }
+            const safeName = Date.now() + '_' + i + '_' + file.name.replace(/\s+/g, '_');
+            try {
+                await uploadFileWithProgress(file, safeName, i, files.length);
+                socket.emit('message', { username: myU, room: myR, file: safeName, reply_to: (i === 0 ? originalReply : null) });
+            } catch (error) {
+                console.error('حدث خطأ أثناء رفع الملف:', error);
+                toast(`فشل رفع ملف: ${file.name}`);
+            }
+        }
+        indicator.style.display = 'none';
+        input.value = '';
+        cancelReply();
+    }
+
+    // ---------- التسجيل الصوتي ----------
+    function togM() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') { stopRecording(); return; }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.start();
+            $('audio-ui-container').style.display = 'flex';
+            $('recording-state').style.display = 'flex';
+            $('preview-state').style.display = 'none';
+            $('mic').style.color = '#e0443f';
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+            mediaRecorder.onstop = () => {
+                pendingAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                audioChunks = [];
+                pendingAudioName = 'voice_' + Date.now() + '.webm';
+                $('recording-state').style.display = 'none';
+                $('preview-state').style.display = 'flex';
+                $('audio-preview-player').src = URL.createObjectURL(pendingAudioBlob);
+                $('mic').style.color = '';
+            };
+        }).catch(e => toast('الرجاء إعطاء صلاحية المايك.'));
+    }
+    function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        }
+    }
+    function cancelAudioBlob() {
+        pendingAudioBlob = null; pendingAudioName = null;
+        $('audio-ui-container').style.display = 'none';
+        $('audio-preview-player').src = '';
+    }
+    function sendAudioBlob() {
+        if (!pendingAudioBlob) return;
+        const formData = new FormData();
+        formData.append('chunk', pendingAudioBlob);
+        formData.append('filename', pendingAudioName);
+        const name = pendingAudioName, rp = replyPayload();
+        $('audio-ui-container').style.display = 'none';
+        fetch('/upload_chunk', { method: 'POST', body: formData }).then(() => {
+            socket.emit('message', { username: myU, room: myR, file: name, reply_to: rp });
+            cancelReply(); cancelAudioBlob();
+        });
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (joined && logoutBtn && !logoutBtn.disabled) {
+            const data = JSON.stringify({ action: 'sudden_disconnect', user: myU, room: myR, reason: 'انقطاع النت / خروج مفاجئ', time: new Date().toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' }) });
+            navigator.sendBeacon('/api/user-disconnect', data);
+        }
+    });
+</script>
+</body>
+</html>
